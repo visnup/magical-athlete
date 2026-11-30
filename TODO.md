@@ -65,3 +65,10 @@
 - [x] Raw data for every analysis as Parquet in `results/` (on Hugging Face), summarized with
       DuckDB, and charts with Observable Plot (`charts.ts`).
 - [x] Wild Wilds: layout from the board.
+
+## Speed
+
+- [ ] Fewer workers in `parallel.ts`. In monopoly-deal on this Mac (16 performance cores and 4
+      efficiency cores), 12 or 16 workers ran 100,000 games in 3.0s, against 3.4–3.6s for 20. CPU
+      time per game also rises as workers are added. Time `make` at 12, 16 and 20 before capping
+      it.
