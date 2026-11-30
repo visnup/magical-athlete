@@ -1,14 +1,13 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ALL, GOLD, MILD_MILE, mulberry32, type Name, Race, SECOND_WIND, shuffle, SILVER, WILD_WILDS } from "../src/game.ts";
 import { collect } from "../src/parallel.ts";
-import RATINGS from "../src/ratings.json" with { type: "json" };
-import { parquet, pointsSql, query, racerRows, races, write } from "../src/results.ts";
+import { averagesSql, parquet, query, racerRows, trackSlug, write } from "../src/results.ts";
+import PREVIOUS from "../src/second-wind.json" with { type: "json" };
 import { winners } from "../src/tables.ts";
 
 const tracks = [MILD_MILE, WILD_WILDS];
 type Ratings = Record<"points" | "first", Record<string, Record<string, number>>>;
-const file = new URL("../src/second-wind.json", import.meta.url);
 
 /**
  * Races of 5 drawn from all 72 racers, base and Second Wind, a row per player: a Switcharoo's
@@ -48,42 +47,19 @@ export function task(track: number, ratings: Ratings, seed: number, n: number) {
   });
 }
 
-function previous(): Ratings {
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    // The first run: base racers by the base dataset, Second Wind ones at the base average.
-    const by = (table: Record<string, Record<string, number>>) => {
-      const avg = Object.values(table).reduce((s, v) => s + v, 0) / Object.keys(table).length;
-      return Object.fromEntries(ALL.map((n) => [n, table[n] ?? avg]));
-    };
-    const races5 = RATINGS.races as Record<string, Record<string, Record<string, number>>>;
-    const first = RATINGS.first as Record<string, number[]>;
-    return {
-      points: Object.fromEntries(tracks.map((t) => [t.name, by(races5[t.name][5])])),
-      first: Object.fromEntries(tracks.map((t, i) => [t.name, by(Object.fromEntries(Object.entries(first).map(([n, f]) => [n, f[i]])))])),
-    };
-  }
-}
-
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "1000000" } } });
-  const ratings = previous();
-  const sets = tracks.map((_, i) => parquet(`second-wind-${["mild", "wild"][i]}-5p`));
-  for (const [i, track] of ["mild", "wild"].entries()) {
-    await write(`second-wind-${track}-5p`, await collect(import.meta.url, "task", [i, ratings], Number(args.n)));
-  }
-  const rows = await Promise.all([0, 1].map((race) =>
-    query(`select racer, avg(${pointsSql(race)}) points, avg(gold) first from ${sets[race]} group by racer order by racer`)));
+  const sets = [0, 1].map((race) => `second-wind-${trackSlug(race)}-5p`);
+  for (const [i, set] of sets.entries()) await write(set, await collect(import.meta.url, "task", [i, PREVIOUS], Number(args.n)));
+  const rows = await Promise.all([0, 1].map((race) => query(averagesSql(race, parquet(sets[race])))));
   const next: Ratings = { points: {}, first: {} };
   tracks.forEach((t, i) => {
     next.points[t.name] = Object.fromEntries(rows[i].map((r) => [r.racer, +r.points.toFixed(3)]));
     next.first[t.name] = Object.fromEntries(rows[i].map((r) => [r.racer, +r.first.toFixed(4)]));
   });
-  writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
+  writeFileSync(new URL("../src/second-wind.json", import.meta.url), JSON.stringify(next, null, 2) + "\n");
 
-  const base = await Promise.all([0, 1].map((race) =>
-    query(`select racer, avg(${pointsSql(race)}) points from ${races(race)} group by racer`)));
+  const base = await Promise.all([0, 1].map((race) => query(averagesSql(race))));
   const sw = new Set<string>(SECOND_WIND);
   const all = rows[0].map((r) => ({ racer: r.racer as Name, mild: r.points, wild: rows[1].find((w) => w.racer === r.racer)!.points }));
   all.sort((a, b) => b.mild + b.wild - a.mild - a.wild);

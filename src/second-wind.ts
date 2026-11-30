@@ -128,7 +128,7 @@ export const SECOND_WIND_RACERS: Partial<Record<Name, Powers>> = {
     onArrive(race, me, mover, at, together) {
       if (me.state.rider === undefined) return;
       const rider = race.racers[me.state.rider];
-      if (mover === rider || !race.stays(mover, at) || !race.active(rider) || rider.pos !== at) return;
+      if (mover === rider || !race.stays(mover, at) || !race.stays(rider, at)) return;
       if (together.includes(mover) && together.includes(rider)) return;
       return () => race.use(me, "Hog Knight", () => (me.state.rider = mover.seat));
     },

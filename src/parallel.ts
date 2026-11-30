@@ -5,7 +5,7 @@ const CHUNKS = 256;
 
 /**
  * Runs `n` races' worth of `task` in up to 256 chunks, seeded 1, 2, …, that a worker per core
- * takes in turn, then adds up what they return (numbers, arrays, objects or Maps of them) in chunk
+ * takes in turn, then adds up what they return (numbers, or objects of them) in chunk
  * order, or combines them with `combine`. `task` is an export of `module` called as
  * `task(...args, seed, n)`; `module` must not do anything at the top level but define things, so
  * scripts guard their main code with `import.meta.main`.
@@ -48,8 +48,6 @@ export async function collect<T>(module: string, task: string, args: unknown[], 
 
 function add<T>(a: T, b: T): T {
   if (typeof a === "number") return (a + (b as number)) as T;
-  if (Array.isArray(a)) return a.map((x, i) => add(x, (b as unknown[])[i])) as T;
-  if (a instanceof Map) return new Map([...a].map(([key, x]) => [key, add(x, (b as Map<unknown, unknown>).get(key))])) as T;
   if (a && typeof a === "object") {
     return Object.fromEntries(Object.entries(a).map(([key, x]) => [key, add(x, (b as Record<string, unknown>)[key])])) as T;
   }

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { assign, GOLD, mulberry32, NAMES, type Name, shuffle, SILVER } from "../src/game.ts";
-import { parquet, pointsSql, query, races, write } from "../src/results.ts";
+import { averagesSql, parquet, pointsSql, query, races, write } from "../src/results.ts";
 import { forcedRows } from "../src/tables.ts";
 
 /**
@@ -24,8 +24,7 @@ const { values: args } = parseArgs({
 const players = Number(args.players);
 const teams = Number(args.teams);
 const games = [0, 1, 2, 3];
-const tables = await Promise.all(games.map((race) =>
-  query(`select racer, avg(${pointsSql(race)}) points, avg(gold) first from ${races(race, players)} group by racer order by racer`)));
+const tables = await Promise.all(games.map((race) => query(averagesSql(race, races(race, players)))));
 const twin = [];
 for (const race of games) {
   const earlier = tables.slice(0, race).map((rows) => Object.fromEntries(rows.map((r) => [r.racer, r.first])));

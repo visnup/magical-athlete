@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { write } from "../src/results.ts";
+import { trackSlug, write } from "../src/results.ts";
 import { tableRows } from "../src/tables.ts";
 
 /**
@@ -11,9 +11,9 @@ import { tableRows } from "../src/tables.ts";
 const { values: args } = parseArgs({ options: { n: { type: "string", default: "1000000" }, batch: { type: "string", default: "100000" } } });
 const n = Number(args.n);
 const size = Math.min(n, Number(args.batch));
-for (const [r, track] of [[0, "mild"], [1, "wild"]] as const) {
+for (const r of [0, 1]) {
   for (const players of [3, 4, 5, 6]) {
-    await write(`races-${track}-${players}p`, (async function* () {
+    await write(`races-${trackSlug(r)}-${players}p`, (async function* () {
       for (let batch = 0; batch * size < n; batch++) {
         const rows = await tableRows(r, { n: Math.min(size, n - batch * size), players, batch });
         yield rows.map((row) => ({ ...row, race: row.race + batch * size }));

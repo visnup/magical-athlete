@@ -85,6 +85,9 @@ export type Racer = {
   state: Record<string, any>;
 };
 
+/** Whether a choice is a racer, which a playout maps to the same seat. */
+export const isRacer = (x: unknown): x is Racer => !!x && typeof x === "object" && "seat" in x;
+
 export type Policy = {
   /**
    * Higher is better. Used for Egg, Twin and Copycat ties in `race`, and for drafting without one.
@@ -340,7 +343,7 @@ export class Race {
     for (let i = 0; i < k; i++) {
       const sim = this.snapshot!.clone(mulberry32(Math.floor(this.rng() * 2 ** 32)));
       // A choice of racer means the same seat in the copy.
-      const own = (x: unknown) => (x && typeof x === "object" && "seat" in x ? sim.racers[(x as Racer).seat] : x);
+      const own = (x: unknown) => (isRacer(x) ? sim.racers[x.seat] : x);
       sim.dice = [...this.rolled];
       sim.forced = [...this.chosen, [me.seat, p, choice] as const].map(([seat, q, c]) => [seat, q, own(c)] as const);
       const result = sim.race(sim.current);

@@ -61,8 +61,15 @@ export async function write(name: string, rows: Rows | AsyncIterable<Rows>) {
 /** SQL for results/`name`.parquet, which may be a glob; `filename` adds a column of each row's file. */
 export const parquet = (name: string, filename = false) => `read_parquet('${path(name)}'${filename ? ", filename = true" : ""})`;
 
+/** Race `race` (0–3)'s track in file names: "mild" or "wild". */
+export const trackSlug = (race: number) => ["mild", "wild"][race % 2];
+
 /** SQL for the race dataset `races.ts` writes, for race `race` (0–3)'s track and `players`. */
-export const races = (race: number, players: number | "*" = 5) => parquet(`races-${["mild", "wild"][race % 2]}-${players}p`, players === "*");
+export const races = (race: number, players: number | "*" = 5) => parquet(`races-${trackSlug(race)}-${players}p`, players === "*");
+
+/** SQL for each racer's points scored as race `race` (0–3) and chance of 1st in `from`, by racer. */
+export const averagesSql = (race: number, from = races(race)) =>
+  `select racer, avg(${pointsSql(race)}) points, avg(gold) first from ${from} group by racer order by racer`;
 
 /** SQL for the player count in a `filename` column, from names like races-mild-5p or games-3p-double. */
 export const playersSql = `regexp_extract(filename, '(\\d)p(-double)?\\.parquet$', 1)::int`;

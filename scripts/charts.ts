@@ -2,7 +2,7 @@ import * as Plot from "@observablehq/plot";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { SECOND_WIND } from "../src/game.ts";
-import { parquet, playersSql, pointsSql, query, races } from "../src/results.ts";
+import { averagesSql, parquet, playersSql, pointsSql, query, races, trackSlug } from "../src/results.ts";
 import { spreadSql } from "./spread.ts";
 
 /** Draws the charts in README.md into charts/, from the raw data in results/. */
@@ -265,7 +265,7 @@ save("playouts", {
 const twin = await query(`
   ${[0, 1, 2, 3].map((race) => `
     select t.racer, ${race + 1} game_race, '${trackOf(race + 1)}' track, b.points before, avg(${pointsSql(race, "t.")}) after
-    from ${parquet("twin")} t join (select racer, avg(${pointsSql(race)}) points from ${races(race)} group by racer) b using (racer)
+    from ${parquet("twin")} t join (${averagesSql(race)}) b using (racer)
     where t.game_race = ${race + 1} group by t.racer, b.points`).join(" union all ")}`);
 save("twin", {
   marginLeft: 90,
@@ -355,11 +355,10 @@ save("seats", {
 // Second Wind: every racer's points on each track in races drawn from all 72, the expansion's in ink
 // and the standouts named.
 const sw = `(${SECOND_WIND.map((n) => `'${n.replaceAll("'", "''")}'`).join(", ")})`;
-const mixed = (race: number) => parquet(`second-wind-${["mild", "wild"][race]}-5p`);
+const mixed = (race: number) => parquet(`second-wind-${trackSlug(race)}-5p`);
 const expansion = await query(`
-  select racer, racer in ${sw} new, m.points mild, w.points wild from
-  (select racer, avg(${pointsSql(0)}) points from ${mixed(0)} group by racer) m
-  join (select racer, avg(${pointsSql(1)}) points from ${mixed(1)} group by racer) w using (racer)`);
+  select racer, racer in ${sw} new, m.points mild, w.points wild
+  from (${averagesSql(0, mixed(0))}) m join (${averagesSql(1, mixed(1))}) w using (racer)`);
 const standouts = ["Streaker", "Understudy", "Penguin", "Nemesis", "Stepdad", "Party Pooper", "Hotel", "Icarus", "Re-Runner", "Speed Demon", "Cheatah", "Scoocher", "Sisyphus", "Lovable Loser", "Dicemonger"];
 save("second-wind", {
   inset: 10,
@@ -384,7 +383,7 @@ for (const race of [0, 1]) await matchupChart(`second-wind-matchups-race${race +
 const shift = await query(`
   ${[0, 1].map((race) => `
     select ${race + 1} race, racer, avg(${pointsSql(race, "m.")}) - any_value(b.points) change
-    from ${mixed(race)} m join (select racer, avg(${pointsSql(race)}) points from ${races(race)} group by racer) b using (racer)
+    from ${mixed(race)} m join (${averagesSql(race)}) b using (racer)
     group by racer`).join(" union all ")}`);
 save("second-wind-shift", {
   marginLeft: 100,
@@ -405,8 +404,7 @@ const readings = { backwards: "main moves can go backwards", queue: "triggers qu
 const sensitivity = await query(`
   ${[0, 1].flatMap((race) => Object.entries(readings).map(([k, reading]) => `
     select ${race + 1} race, '${tracks[race]}' track, '${reading}' reading, racer, avg(${pointsSql(race, "v.")}) - any_value(b.points) change
-    from ${parquet(`sensitivity-${k}-${["mild", "wild"][race]}`)} v
-    join (select racer, avg(${pointsSql(race)}) points from ${races(race)} group by racer) b using (racer) group by racer`)).join(" union all ")}`);
+    from ${parquet(`sensitivity-${k}-${trackSlug(race)}`)} v join (${averagesSql(race)}) b using (racer) group by racer`)).join(" union all ")}`);
 save("sensitivity", {
   marginLeft: 260,
   marginRight: 50,

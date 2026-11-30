@@ -114,7 +114,6 @@ const variants: Partial<Record<Name, Record<string, Partial<Policy>>>> = {
   },
 };
 
-
 /** `name`'s row in every race, choosing by variant `label` (or as now). */
 export function choiceTask(name: Name, label: string | null, race: number, players: number, seed: number, n: number) {
   const policy = label ? variants[name]![label] : undefined;

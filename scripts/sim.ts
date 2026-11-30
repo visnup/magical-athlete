@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { GOLD, mulberry32, NAMES, type Name, playGame, Race, shuffle, SILVER } from "../src/game.ts";
 import { parallel } from "../src/parallel.ts";
-import { trackFor } from "../src/tables.ts";
+import { points, trackFor } from "../src/tables.ts";
 
 type Stats = { n: number; first: number; second: number; bronze: number; trips: number; uses: number; out: number; turns: number; score: number; wins: number };
 
@@ -16,7 +16,7 @@ export function simulate(mode: string, players: number, race: number, seed: numb
   let stalled = 0;
   for (let i = 0; i < n; i++) {
     if (mode === "race") {
-      const r = new Race({ racers: shuffle([...NAMES], rng).slice(0, players), track, rng, first: 0, log: emit?.log });
+      const r = new Race({ racers: shuffle([...NAMES], rng).slice(0, players), track, rng, log: emit?.log });
       const result = r.run();
       if (emit?.log) console.log(r.log!.join("\n"));
       loops += result.loops;
@@ -25,18 +25,18 @@ export function simulate(mode: string, players: number, race: number, seed: numb
         const s = stats[x.name];
         const first = +(result.finishers[0] === x.seat);
         const second = +(result.finishers[1] === x.seat);
-        const points = first * GOLD[race] + second * SILVER[race] + x.bronze;
+        const score = points(result, x, race);
         s.n++;
         s.first += first;
         s.second += second;
         s.bronze += x.bronze;
-        s.score += points;
+        s.score += score;
         s.trips += x.trips;
         s.uses += x.uses;
         s.out += +(x.eliminated !== null);
         s.turns += x.turns;
         if (emit?.csv) {
-          console.log([i, x.seat, x.name, x.place ?? "", x.pos, x.bronze, points, x.trips, x.uses, +(x.eliminated !== null), x.turns, +result.stalled].join(","));
+          console.log([i, x.seat, x.name, x.place ?? "", x.pos, x.bronze, score, x.trips, x.uses, +(x.eliminated !== null), x.turns, +result.stalled].join(","));
         }
       }
     } else {

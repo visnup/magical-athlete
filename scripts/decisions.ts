@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { mulberry32, NAMES, type Name, Race, type Racer, shuffle } from "../src/game.ts";
+import { isRacer, mulberry32, NAMES, type Name, Race, type Racer, shuffle } from "../src/game.ts";
 import { collect } from "../src/parallel.ts";
 import { RACERS } from "../src/racers.ts";
 import { points, trackFor } from "../src/tables.ts";
@@ -15,9 +15,8 @@ type Decision = { me: number; place: number; last: string; args: string[]; hand:
 
 /** An option as a kind of choice: a racer by its power and where it is, anything else as itself. */
 function kind(x: unknown, me: Racer) {
-  if (!(x && typeof x === "object" && "seat" in x)) return String(x);
-  const o = x as Racer;
-  return `${o.name} ${o.pos > me.pos ? "ahead" : o.pos < me.pos ? "behind" : "on my space"}`;
+  if (!isRacer(x)) return String(x);
+  return `${x.name} ${x.pos > me.pos ? "ahead" : x.pos < me.pos ? "behind" : "on my space"}`;
 }
 
 export function decisionsTask(name: Name, race: number, players: number, k: number, margin: number, seed: number, n: number) {
@@ -34,7 +33,7 @@ export function decisionsTask(name: Name, race: number, players: number, k: numb
           const value = (o: unknown, k: number) => r.playout(me, name, o, k, (result, x) => points(result, x, race));
           const values = opts.map((o) => value(o, k));
           const i = values.indexOf(Math.max(...values));
-          const h = Math.max(0, opts.findIndex((o) => o === hand || (o && hand && typeof o === "object" && (o as Racer).seat === (hand as Racer).seat)));
+          const h = Math.max(0, opts.findIndex((o) => o === hand || (isRacer(o) && isRacer(hand) && o.seat === hand.seat)));
           let gain = 0;
           if (i !== h && values[i] - values[h] >= margin) gain = value(opts[i], 10 * k) - value(opts[h], 10 * k);
           const ahead = r.onTrack().filter((o) => o.pos > me.pos).length + r.finishers.length;
