@@ -45,14 +45,26 @@ configs:
     data_files: lineup-draft.parquet
   - config_name: sensitivity
     data_files: sensitivity-*.parquet
-  - config_name: second-wind-mild-5p
-    data_files: second-wind-mild-5p.parquet
-  - config_name: second-wind-wild-5p
-    data_files: second-wind-wild-5p.parquet
-  - config_name: second-wind-twisty-5p
-    data_files: second-wind-twisty-5p.parquet
-  - config_name: second-wind-whirly-5p
-    data_files: second-wind-whirly-5p.parquet
+  - config_name: second-wind-races-twisty-5p
+    data_files: second-wind-races-twisty-5p.parquet
+  - config_name: second-wind-races-twisty-3p
+    data_files: second-wind-races-twisty-3p.parquet
+  - config_name: second-wind-races-twisty-4p
+    data_files: second-wind-races-twisty-4p.parquet
+  - config_name: second-wind-races-twisty-6p
+    data_files: second-wind-races-twisty-6p.parquet
+  - config_name: second-wind-races-whirly-5p
+    data_files: second-wind-races-whirly-5p.parquet
+  - config_name: second-wind-races-whirly-3p
+    data_files: second-wind-races-whirly-3p.parquet
+  - config_name: second-wind-races-whirly-4p
+    data_files: second-wind-races-whirly-4p.parquet
+  - config_name: second-wind-races-whirly-6p
+    data_files: second-wind-races-whirly-6p.parquet
+  - config_name: second-wind-games
+    data_files: second-wind-games-*.parquet
+  - config_name: second-wind-lineup-draft
+    data_files: second-wind-lineup-draft.parquet
 ---
 
 # Magical Athlete simulations
@@ -133,12 +145,14 @@ The other files with these columns each race one racer under test, or a rule var
   (`backwards`: main moves pushed below 0 go backwards; `queue`: triggers queue and resolve even
   after the board changed).
 
-`second-wind-<track>-5p` is a million 5-player races drawn from all 72 racers, the base 36 and the
-Second Wind expansion's 36, with the same columns. The four tracks are the four races of a game
-with both boxes, in order: `mild`, `wild`, `twisty` (Twisty Twirl) and `whirly` (Whirly World).
-Each row is a player's. `gold`, `silver` and `bronze` are what its player won. Those differ from
-its racer's only when Switcharoo or the Swap Meet twist card swapped racers. The expansion's
-readings of its cards are in `src/second-wind.ts`, and of its twist cards in `src/twists.ts`.
+`second-wind-races-<track>-<players>p` is the same dataset for Second Wind played alone: a
+million races of its 36 racers at each table size from 3 to 6, with the same columns. Its tracks
+are `twisty` (Twisty Twirl, races 1 and 3) and `whirly` (Whirly World, races 2 and 4). A row's
+`racer` is the one its player started with. Its `gold`, `silver` and `bronze` are what that player
+won. Those differ from the racer's own only when Switcharoo or the Swap Meet twist card swapped
+racers. The readings of Second Wind's cards are in `src/second-wind.ts`, and of its twist cards in
+`src/twists.ts`. `second-wind-games-<players>p` and `second-wind-lineup-draft` are its whole games
+and lineups, with the columns below.
 
 ## Game rows
 

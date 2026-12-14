@@ -8,7 +8,8 @@ happens. You draft a team of four and race them one at a time. The fun is in the
 This repo is a simulator of the game. It plays millions of races and games by the rules. That lets
 it answer the questions that come up at the table: who's actually good, which race to save your
 best racer for, whether going first matters, and what happens when Scoocher and Suckerfish get
-together (nothing good).
+together (nothing good). It also plays Second Wind, the standalone box with 36 more racers, as a
+game of its own (see "Second Wind").
 
 The answers come from the model. They don't come from real tables. The model follows the August
 2026 printing of the rulebook and the official rulings from the game's designers. It agrees with
@@ -652,150 +653,6 @@ on an earlier version of the simulator):
 - also decline late in the race: 0.76;
 - never duel: 0.32.
 
-## Second Wind
-
-Second Wind adds 36 more racers, from a Streaker who earns a point for every main move that
-overtakes to a Doppelgängster who steals the winner's finish and their power with it. Everything
-above is the base game alone. This section shuffles the two sets together.
-
-The racers follow Second Wind's rulebook, with its notes on each card. Wherever the notes leave
-something open, the reading is ours. `src/second-wind.ts` lists each reading with its card. For
-example, Doppelgängster steals only once a race. Cheatah and its neighbor play the guessing game
-as well as it can be played. Nemesis's every roll counts as using its power. Scoocher moves for
-each of those rolls.
-
-Second Wind is a standalone box with two tracks of its own. Twisty Twirl has a twist on its bend
-at space 14. The first racer to move onto or over it draws one of 13 twist cards and does what it
-says. Whirly World has six whirls, each joining two spaces. A racer who stops on either end warps
-to the other, forward or back. The rulebook shows only part of Twisty Twirl and none of Whirly
-World. Both layouts come from photos of the boards. `src/twists.ts` has each twist card with its
-notes, and our reading where they leave something open.
-
-*From `node scripts/second-wind.ts`*: a million 5-player races per track with lineups drawn from
-all 72 racers, as the four races of a game with both boxes. The rulebook's order for that game is
-Mild Mile, Wild Wilds, Twisty Twirl, Whirly World. A fair share is 1.00 in race 1, 1.40 in races
-2 and 3, and 1.80 in race 4. Each racer is in about 69,000 races. Differences under about 0.03
-(race 1), 0.05 (races 2 and 3) or 0.06 (race 4) are noise:
-
-| racer | race 1 | race 2 | race 3 | race 4 |
-| --- | --- | --- | --- | --- |
-| Streaker | 3.27 | 3.83 | 3.39 | 3.28 |
-| Understudy | 1.68 | 3.62 | 2.05 | 2.46 |
-| Nemesis | 1.63 | 2.68 | 2.07 | 2.59 |
-| Penguin | 1.62 | 2.90 | 1.99 | 2.43 |
-| Stepdad | 1.88 | 2.48 | 2.03 | 2.06 |
-| Tail | 1.27 | 2.49 | 1.90 | 2.72 |
-| Diva | 1.47 | 2.80 | 1.93 | 2.00 |
-| Party Pooper | 1.12 | 3.10 | 1.77 | 1.97 |
-| Overtaker | 1.45 | 2.15 | 1.83 | 2.32 |
-| Bite Mark | 1.11 | 2.25 | 2.11 | 2.06 |
-| Nepo Baby | 1.52 | 2.16 | 1.50 | 2.29 |
-| Mush | 1.20 | 2.28 | 1.66 | 1.96 |
-| Kingtripper | 1.05 | 2.04 | 1.73 | 1.99 |
-| Spoilsport | 1.20 | 2.04 | 1.57 | 1.85 |
-| Doppelgängster | 1.01 | 2.06 | 1.56 | 1.93 |
-| Magical Athlete | 1.14 | 1.72 | 1.52 | 1.87 |
-| Switcharoo | 1.01 | 1.98 | 1.53 | 1.73 |
-| Show-Off | 1.11 | 1.75 | 1.46 | 1.84 |
-| Hopfrog | 0.95 | 1.92 | 1.46 | 1.65 |
-| Le Saboteur | 0.91 | 1.90 | 1.43 | 1.64 |
-| Mole | 0.87 | 1.71 | 1.37 | 1.76 |
-| Stunner | 0.90 | 1.88 | 1.44 | 1.49 |
-| Gloth | 1.00 | 1.84 | 1.23 | 1.50 |
-| The Hose | 0.80 | 1.71 | 1.35 | 1.56 |
-| Kraken | 0.79 | 1.69 | 1.29 | 1.52 |
-| Hotel | 0.61 | 2.28 | 1.18 | 1.19 |
-| Mr. Dice Guy | 0.68 | 1.75 | 1.17 | 1.53 |
-| Soulmate | 0.80 | 1.74 | 1.25 | 1.31 |
-| Hog Knight | 0.78 | 1.44 | 1.26 | 1.56 |
-| Null | 0.65 | 1.46 | 1.15 | 1.27 |
-| Blunderdog | 0.84 | 1.49 | 1.19 | 0.96 |
-| Critic | 0.52 | 1.39 | 1.02 | 1.25 |
-| Icarus | 0.75 | 1.11 | 0.93 | 1.22 |
-| Re-Runner | 0.41 | 1.23 | 0.95 | 0.98 |
-| Cheatah | 0.43 | 0.90 | 0.93 | 0.88 |
-| Speed Demon | 0.34 | 1.19 | 0.85 | 0.67 |
-
-![Each racer's points in race 1 against race 2 among all 72, with the Second Wind racers filled](charts/second-wind.svg)
-
-![Each racer's points in race 3 against race 4 among all 72, with the Second Wind racers filled](charts/second-wind-tracks.svg)
-
-**Streaker is the expansion's Scoocher.** A point for every main move that passes anyone adds up
-to about 3 bronze a race, on every track. That makes it the best racer of all 72 in race 1, ahead
-of Sisyphus and Lovable Loser. In race 2 it's third, behind Scoocher and Dicemonger. In races 3
-and 4 it's level with Sisyphus, and in race 4 with Scoocher too. It rarely wins (6% to 10%). It
-doesn't need to.
-
-**The new tracks have no star farm.** Scoocher scores about twice a fair share on the Mild Mile
-(2.14), the Twisty Twirl (2.92) and Whirly World (3.27, 1.8 times). On the Wild Wilds it scores
-4.6 times a fair share (6.51), riding the arrows around the star on 13. Whirls send racers back as
-often as forward. No star waits inside their loops.
-
-**Twisty Twirl eliminates.** About 17% of racers there are eliminated, against about 5.5% on the
-other tracks. No Running by the Scrying Pool, the W.E.R.E.M.O.U.T.H. and the Time Imp do it. Bite
-Mark rides that: as the W.E.R.E.M.O.U.T.H., it moves after every turn and eliminates whoever it
-passes. Bite Mark scores 2.11 in race 3, 1.5 times a fair share. It wins 33% of races there.
-Only Scoocher, Romantic and Legs win more often.
-
-**Penguin and Nemesis win the most of the new racers.** Every racer that passes Penguin trips it.
-A tripped Penguin doubles its roll instead of skipping its move. The pack keeps launching it: gold
-in 40% of races on the Mild Mile and 44% on the Wild Wilds. Nemesis rolls along with everyone else
-and moves whenever it matches, about once a round. Nemesis's gold rates are 39% and 34%. On the
-Mild Mile only Scoocher and Romantic win more often than either. Both win 31% to 34% on the new
-tracks.
-
-**Understudy is as good as what it copies.** Before the race, it takes the power of the
-best-rated opponent in its race.
-
-**Some cards depend on the game around them.** Re-Runner's power does nothing inside a race: it's a
-powerless racer (0.41). Its value is racing again in every later race. Speed Demon gets +1 per
-point its player has. These races start everyone at 0. Speed Demon is understated here for that
-reason. Hotel charges a point to anyone who stops on it. With nobody holding points in race 1, it
-trips them instead (0.61 against 2.28 in race 2, mostly from stars). Icarus is eliminated in about
-60% of races (+3 to every move, but a 6 knocks it out). Twin has no earlier winner to copy in race
-1. It races there as a powerless racer (0.41). Blunderdog drops to about half a fair share on Whirly
-World (0.96), its worst track.
-
-**Cheatah and Speed Demon are the weakest.** Cheatah's guessing game pays about 3.24 spaces a turn.
-That's a little less than an ordinary roll. Cheatah plays like a racer with no power.
-
-**Who's good with whom, all 72.** As in "Who's good with whom", each cell is the row racer's points
-minus the column racer's when both are in the same race. Here the races are of 5. A pair meets in
-about 3,900 races. Differences under about 0.1 on the Mild Mile and 0.2 on the other tracks are
-noise. The labeled cells are the furthest from what the two racers' overall strength predicts:
-
-- **Party Pooper saves Icarus.** All sixes get rerolled. Icarus therefore never rolls the 6 that
-  eliminates it. Icarus beats Party Pooper by 1.33 on the Mild Mile and 1.52 on Whirly World.
-  Icarus still trails most racers.
-- **Null shuts down the runaways.** Racers ahead of Null have no powers. Scoocher and Streaker are
-  usually ahead. Scoocher beats Null by only 0.57 on the Mild Mile and 1.92 on the Wild Wilds.
-  Streaker beats Null by 0.68 to 0.73. Those are a fraction of their usual margins.
-- **Copying the best is as good as being it.** Understudy takes the strongest opponent's power.
-  Against Streaker on the Mild Mile it's Streaker (−0.04 for Understudy). Against Scoocher on the
-  Wild Wilds it's Scoocher (−0.04). Doppelgängster steals Scoocher's wins. Doppelgängster runs
-  about even with Scoocher on the Mild Mile (+0.02) and beats it on Whirly World (+0.50).
-- **Nepo Baby is a target.** It starts 12 spaces up. That's right where Flip Flop wants to swap
-  and Hypnotist and Kraken want to pull from. Flip Flop beats it by 1.5 to 2.4.
-- **New food for old feeders.** Stunner makes its neighbors roll 1s. Inchworm therefore beats it
-  by 4.90 on the Wild Wilds. Nemesis rolls with every main move. Each of those rolls is a power.
-  Scoocher therefore beats Nemesis by 6.50 on the Wild Wilds.
-
-![Matchups among all 72 racers on the Mild Mile](charts/second-wind-matchups-race1.svg)
-
-![Matchups among all 72 racers on the Wild Wilds](charts/second-wind-matchups-race2.svg)
-
-![Matchups among all 72 racers on the Twisty Twirl](charts/second-wind-matchups-race3.svg)
-
-![Matchups among all 72 racers on Whirly World](charts/second-wind-matchups-race4.svg)
-
-**The base racers shift a little.** Scoocher drops from 2.37 to 2.14 in race 1 and from 7.66 to
-6.51 in race 2. Suckerfish, Twin and Copycat fall too. They feed on the strongest base racers, probably
-Scoocher above all. Those racers now turn up half as often. Legs, Alchemist, Inchworm and Magician
-gain 0.1 to 0.35 on both tracks.
-
-
-![Each base racer's points with Second Wind racers in the field, against base racers only](charts/second-wind-shift.svg)
-
 ## Against real play and another simulator
 
 What players report on BoardGameGeek agrees with the model on the main points:
@@ -884,6 +741,295 @@ Two more were settled. They aren't left open:
   [BGG](https://boardgamegeek.com/thread/3584489/article/46674967)). The simulator used to score
   the star again. The playouts found that and farmed it.
 
+## Second Wind
+
+Second Wind is a standalone box with 36 new racers and two new tracks. Everything above is the
+base game. This section plays Second Wind alone, by its own rulebook: its racers, its tracks and
+its box of chips. The two boxes aren't mixed here yet.
+
+### A quick refresher
+
+The rules are the base game's. The chips are too: gold 3/4/4/5 and silver 2/3/3/4 by race. Second
+Wind's box holds 55 points of bronze for the whole game (28 one-point chips and 9 three-point
+chips). The base box holds 43. The tracks alternate:
+
+| race | track | gold | silver |
+| --- | --- | --- | --- |
+| 1 | Twisty Twirl | 3 | 2 |
+| 2 | Whirly World | 4 | 3 |
+| 3 | Twisty Twirl | 4 | 3 |
+| 4 | Whirly World | 5 | 4 |
+
+**Twisty Twirl** has a twist on its bend at space 14. The first racer to move onto or over it draws
+one of 13 twist cards and does what it says. Some cards reset the race. The Conveyor Belt is On!
+warps everyone to space 1 and gives everyone +3 to their main move. Some are a disaster for
+whoever drew them. You Tromped on a Time Imp! eliminates that racer. Others change how turns go.
+Under Curse Wands for Everyone!, each player rolls after their turn and skips that many players.
+The Fans Demand Chaos! draws two more cards.
+
+**Whirly World** has six whirls. A whirl joins two spaces: 4–6, 8–12, 11–15, 17–22, 20–23 and
+24–28. A racer who stops on either end warps to the other, forward or back. Neither track has
+stars, arrows or trip spaces.
+
+The rulebook shows only part of Twisty Twirl and none of Whirly World. Both layouts come from
+photos of the boards. `src/twists.ts` has each twist card with its notes, and our reading where
+they leave something open. The racers follow Second Wind's rulebook, with its notes on each card.
+Wherever the notes leave something open, the reading is ours. `src/second-wind.ts` lists each
+reading with its card. For example, Doppelgängster steals only once a race. Cheatah and its
+neighbor play the guessing game as well as it can be played.
+
+**The numbers come from the same kind of dataset as the base game's:** a million races with random
+lineups of Second Wind racers for each track and each table size from 3 to 6 players. The racers'
+optional powers play by hand-written rules of thumb. Unlike the base game's, those rules haven't
+been tuned against alternatives or playouts yet.
+
+### Who's good
+
+*From `node scripts/points.ts --box second-wind --race k`, a million races of 5.* A fair share is
+1.00 in race 1, 1.40 in races 2 and 3, and 1.80 in race 4. Differences under about 0.01 to 0.02
+are noise:
+
+| racer | race 1 | race 2 | race 3 | race 4 |
+| --- | --- | --- | --- | --- |
+| Streaker | 3.19 | 3.15 | 3.46 | 3.42 |
+| Tail | 1.48 | 2.11 | 1.95 | 2.70 |
+| Penguin | 1.58 | 2.07 | 2.09 | 2.64 |
+| Nemesis | 1.58 | 2.07 | 2.08 | 2.64 |
+| Bite Mark | 1.69 | 1.77 | 2.27 | 2.29 |
+| Stepdad | 1.83 | 1.98 | 2.05 | 2.17 |
+| Understudy | 1.62 | 1.96 | 2.02 | 2.42 |
+| Overtaker | 1.40 | 1.88 | 1.86 | 2.42 |
+| Diva | 1.44 | 1.63 | 1.92 | 2.08 |
+| Party Pooper | 1.47 | 1.64 | 1.89 | 2.10 |
+| Nepo Baby | 1.21 | 1.73 | 1.57 | 2.21 |
+| Kingtripper | 1.38 | 1.67 | 1.83 | 2.14 |
+| Magical Athlete | 1.24 | 1.69 | 1.66 | 2.16 |
+| Spoilsport | 1.42 | 1.73 | 1.65 | 1.95 |
+| Mush | 1.35 | 1.63 | 1.73 | 2.03 |
+| … | | | | |
+| Hotel | 0.99 | 1.03 | 1.29 | 1.32 |
+| Null | 0.94 | 1.00 | 1.24 | 1.29 |
+| Icarus | 0.83 | 1.15 | 1.10 | 1.47 |
+| Critic | 0.89 | 1.11 | 1.18 | 1.43 |
+| Cheatah | 0.85 | 0.91 | 1.14 | 1.17 |
+| Re-Runner | 0.83 | 0.88 | 1.10 | 1.13 |
+| Speed Demon | 0.72 | 0.60 | 0.95 | 0.78 |
+
+![Chance of each score in a race of 5, by racer and track](charts/second-wind-points.svg)
+
+![Chances of 1st and 2nd, by racer and track](charts/second-wind-places.svg)
+
+**Streaker is Second Wind's Scoocher, and less broken.** Streaker ("There's nothing in the
+rulebook that says a banana can't be nude") gets a point whenever its main move passes anyone.
+That's about 2.3 to 2.6 bronze a race. It wins only 11% of races. Streaker scores 3.2 fair shares
+in race 1 and still 1.9 in race 4. Nobody else reaches 1.9 in any race. Scoocher is worth 4.7
+points a game over an average base pick. Streaker is worth 1.6 over an average Second Wind
+pick.
+
+**Below Streaker the field is flat.** In race 4 the next 15 racers all score between 1.1 and 1.5
+fair shares. The base game's racers spread far wider.
+
+**Penguin, Nemesis and Tail win the most.** Each wins 35% to 36% of races on Whirly World. Every
+racer that passes Penguin trips it. A tripped Penguin doubles its roll instead of skipping its
+move. Nemesis rolls along with everyone else and moves whenever it matches. Tail can warp to the
+space behind the next racer ahead at the start of each turn.
+
+**Stepdad, Spoilsport and Gloth score in bronze.** Each takes 0.6 to 1.4 bronze a race. Stepdad
+gives the racer to its left +2 to every main move. Stepdad takes 3 points when that racer wins.
+Stepdad wins only 7% to 11% of races itself and still scores nearly 2 fair shares in race 1.
+Spoilsport cancels the race and takes 3 points when everyone else is 5+ spaces ahead. Gloth takes 3
+points if it ends the race no farther than the second corner.
+
+**Twisty Twirl eliminates.** 21% of racers in a race of 5 there are eliminated, against 9% on
+Whirly World and 4% on the Mild Mile. The twist cards account for the difference: You Tromped on a
+Time Imp!, No Running by the Scrying Pool and the Alchemy Lab's W.E.R.E.M.O.U.T.H. all eliminate
+racers. Bite Mark wins 36% of races on Twisty Twirl, the most of any racer there. A Bite Mark
+that rolls a 1 or 2 becomes a W.E.R.E.M.O.U.T.H. for the rest of the race. It then eliminates
+every racer it passes. On Whirly World it wins 23%. Our guess is that whirls warp racers past each
+other without passing.
+
+**Some cards depend on the game around them.** Re-Runner's power does nothing inside one race:
+it races again in every later race. These races play it as a powerless racer. Speed Demon gets +1
+per point its player has. Hotel charges a point to anyone who stops on it. These races start
+everyone at 0, so both look worse here than they are in a game. Icarus gets +3 to every move, but
+a 6 eliminates it. Icarus is eliminated in 55% to 58% of races.
+
+**Switcharoo is middling.** When Switcharoo ends its turn one space behind an opponent, the two
+players trade racers. Switcharoo's player takes the racer ahead. That player often wins with
+someone else's racer. Switcharoo scores 1.18 in race 1 and 1.76 in race 4, about a fair share.
+
+### How many players
+
+*From `node scripts/players.ts --box second-wind`.* Points per race as a multiple of a fair share,
+selected racers:
+
+| racer | Twisty 3p | 4p | 5p | 6p | Whirly 3p | 4p | 5p | 6p |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Streaker | 2.02 | 2.61 | 3.19 | 3.73 | 1.50 | 1.86 | 2.25 | 2.65 |
+| Nemesis | 1.14 | 1.34 | 1.58 | 1.82 | 1.03 | 1.24 | 1.48 | 1.72 |
+| Penguin | 1.18 | 1.38 | 1.58 | 1.72 | 1.11 | 1.30 | 1.48 | 1.63 |
+| Stepdad | 1.79 | 1.80 | 1.83 | 1.84 | 1.47 | 1.42 | 1.41 | 1.40 |
+| Kingtripper | 1.40 | 1.44 | 1.38 | 1.29 | 1.33 | 1.30 | 1.19 | 1.10 |
+| Switcharoo | 1.07 | 1.13 | 1.18 | 1.22 | 0.96 | 0.98 | 0.99 | 1.01 |
+| Gloth | 0.91 | 0.94 | 1.07 | 1.25 | 0.74 | 0.80 | 0.95 | 1.12 |
+| Icarus | 0.59 | 0.72 | 0.83 | 0.93 | 0.58 | 0.71 | 0.82 | 0.92 |
+| Blunderdog | 1.13 | 1.06 | 0.99 | 0.95 | 1.07 | 0.84 | 0.67 | 0.56 |
+| Re-Runner | 0.92 | 0.87 | 0.83 | 0.80 | 0.78 | 0.68 | 0.63 | 0.58 |
+
+![Fair shares per race by player count, for the racers that rise or fall most](charts/second-wind-players.svg)
+
+**Streaker grows with the table.** More racers means more racers to pass. At 3 players it scores 2
+fair shares on Twisty Twirl. At 6 it scores 3.73.
+
+**Nemesis and Penguin rise too.** Nemesis gets a roll with every other racer's main move. Penguin
+gets tripped, and launched, by every racer that passes it.
+
+**Blunderdog likes a small table.** On Whirly World it halves from 3 players to 6 (1.07 to 0.56).
+
+### Who's good with whom
+
+*From `node scripts/matchups.ts --box second-wind`.* Each pair meets in about 16,000 races of 5.
+Differences under about 0.05 (Twisty Twirl) or 0.07 (Whirly World) are noise. Selected effects:
+
+| racer | with | Twisty Twirl | Whirly World |
+| --- | --- | --- | --- |
+| Understudy | Streaker | +2.02 (1.39 → 3.41) | +1.63 (1.78 → 3.41) |
+| Icarus | Party Pooper | +0.88 (0.73 → 1.61) | +1.44 (0.99 → 2.43) |
+| Blunderdog | Null | +0.69 | +1.00 (0.82 → 1.82) |
+| Diva | Null | +0.47 | +0.79 |
+| Magical Athlete | Stunner | +0.39 | +0.64 |
+| Streaker | Null | −1.62 (3.38 → 1.76) | −1.40 (3.32 → 1.91) |
+| Streaker | Bite Mark | −0.96 | −0.70 |
+| Mr. Dice Guy | Le Saboteur | −0.47 | −1.13 (1.40 → 0.27) |
+| Nepo Baby | Kraken | −0.47 | −0.98 (1.85 → 0.87) |
+| Penguin | Doppelgängster | −0.60 | −0.84 |
+| Nemesis | Doppelgängster | −0.43 | −0.85 |
+
+![Matchups on Twisty Twirl](charts/second-wind-matchups-race1.svg)
+
+![Matchups on Whirly World](charts/second-wind-matchups-race2.svg)
+
+**Understudy copies Streaker.** Before the race, Understudy takes the power of the best-rated
+opponent in its race. With Streaker in the race, that's Streaker. Understudy then scores 3.41 on
+both tracks, as much as Streaker itself.
+
+**Null shuts Streaker down.** Racers ahead of Null have no powers. Streaker usually runs ahead. It
+loses half its points with Null in the race.
+
+**Party Pooper saves Icarus.** Party Pooper rerolls every 6. Icarus therefore never rolls the 6
+that eliminates it.
+
+**Doppelgängster takes from the winners.** The racer who finishes 1st is eliminated instead, once
+a race. Penguin, Nemesis and Tail finish 1st most often. They lose the most.
+
+**Le Saboteur ruins Mr. Dice Guy.** Le Saboteur sends any main move with a rolled 3 backwards.
+Mr. Dice Guy rolls six dice for his main move. One of them is usually a 3.
+
+**Nepo Baby is a target.** It starts 12 spaces up. Kraken can warp everyone back to its own space
+and trip them, once a race. Kingtripper trips the leader. Diva swaps with the leader from last
+place.
+
+**Bite Mark eats Streaker.** Streaker passes racers all race. A Bite Mark it passes early can pass
+it back as a W.E.R.E.M.O.U.T.H. and eliminate it.
+
+### Which race to play each racer in
+
+*From `node scripts/lineup.ts --box second-wind`.* As in the base game, a team's value is its best
+assignment of four racers to four races. A racer's draft value is how much better the random teams
+it's on do than the average team (6.63 points a game). `--write` saves these to
+`second-wind.json`, which the simulated players draft and choose by.
+
+| racer | race 1 (Twisty 3/2) | race 2 (Whirly 4/3) | race 3 (Twisty 4/3) | race 4 (Whirly 5/4) | usually played in | draft value |
+| --- | --- | --- | --- | --- | --- | --- |
+| Streaker | 3.19 | 3.15 | 3.46 | 3.42 | 1 | +1.64 |
+| Tail | 1.48 | 2.11 | 1.95 | 2.70 | 4 (always) | +0.59 |
+| Penguin | 1.58 | 2.07 | 2.09 | 2.64 | 4 | +0.53 |
+| Nemesis | 1.58 | 2.07 | 2.08 | 2.64 | 4 | +0.53 |
+| Bite Mark | 1.69 | 1.77 | 2.27 | 2.29 | 3 | +0.51 |
+| Stepdad | 1.83 | 1.98 | 2.05 | 2.17 | 1 | +0.41 |
+| Understudy | 1.62 | 1.96 | 2.02 | 2.42 | 4 | +0.36 |
+| Overtaker | 1.40 | 1.88 | 1.86 | 2.42 | 4 | +0.35 |
+| … | | | | | | |
+| Cheatah | 0.85 | 0.91 | 1.14 | 1.17 | 1 | −0.50 |
+| Re-Runner | 0.83 | 0.88 | 1.10 | 1.13 | 1 | −0.52 |
+| Speed Demon | 0.72 | 0.60 | 0.95 | 0.78 | 1 | −0.62 |
+
+![Draft value by racer, and the race it's usually played in](charts/second-wind-draft-value.svg)
+
+**Play Streaker first.** Its points barely change from race to race, like Lovable Loser's and
+Sisyphus's in the base game. Race 1 is the cheapest race to spend it on. Stepdad goes there too.
+
+**Save the winners for race 4.** Tail, Penguin, Nemesis, Overtaker and Understudy score mostly in
+gold and silver. Race 4's chips are worth the most.
+
+**Bite Mark belongs on Twisty Twirl, in race 3.** It wins far more often there than on Whirly
+World.
+
+**Draft Streaker if you see it.** After it, no pick is worth more than 0.6 points a game.
+
+### Whole games
+
+*From `node scripts/games.ts --box second-wind`*: 100,000 games of 5. Everyone drafts the
+highest-rated racer left and plays each team in its best race order. Two cards are missing from
+these games. Re-Runner doesn't race again in later races. The Time Imp's victim doesn't race in the
+next race as an extra racer.
+
+| first-round pick | score | wins |
+| --- | --- | --- |
+| 1 | 6.34 | 20.6% |
+| 2 | 6.70 | 23.6% |
+| 3 | 6.26 | 20.3% |
+| 4 | 6.01 | 18.3% |
+| 5 | 5.84 | 17.2% |
+
+![Chance of winning by draft position](charts/second-wind-games.svg)
+
+**The draft matters less than in the base game.** The 2nd seat still does best. It wins 24% of
+games, against 30% in the base game. The team with the best estimated value wins 24% of games,
+against 42% in the base game. A team's estimated value correlates only 0.10 with its final score.
+A flat field leaves more to the dice. At 3 players every seat wins 33% to 34% of games.
+
+### Safe racers and swingy ones
+
+*From `node scripts/spread.ts --box second-wind`*, race 4 on Whirly World (5/4), selected racers:
+
+| racer | mean | sd | 0 points | at least gold |
+| --- | --- | --- | --- | --- |
+| Streaker | 3.42 | 2.51 | 9% | 30% |
+| Tail | 2.70 | 2.30 | 41% | 35% |
+| Penguin | 2.64 | 2.32 | 43% | 36% |
+| Nemesis | 2.64 | 2.32 | 43% | 36% |
+| Stepdad | 2.17 | 2.12 | 42% | 13% |
+| Spoilsport | 1.95 | 1.88 | 46% | 9% |
+| Gloth | 1.46 | 1.76 | 57% | 5% |
+
+![Chance of scoring nothing against chance of at least gold in race 4](charts/second-wind-spread.svg)
+
+**Streaker is the only safe racer.** It scores nothing in 9% of races. Every other racer scores
+nothing in at least 41%.
+
+**Catching up, play Penguin, Nemesis or Tail.** Each scores gold or more in 35% to 36% of races.
+
+### Going first
+
+*From `node scripts/seats.ts --box second-wind`.* Seat 1's points against an average seat:
+
+| players | Twisty Twirl | Whirly World |
+| --- | --- | --- |
+| 3 | −0.01 | +0.06 |
+| 4 | −0.00 | +0.06 |
+| 5 | −0.00 | +0.05 |
+| 6 | −0.01 | +0.04 |
+
+![Each seat's points against an average seat at the table](charts/second-wind-seats.svg)
+
+**Going first is worth nothing on Twisty Twirl.** On Whirly World it's worth about 3%, against 7%
+to 10% on the Mild Mile. A leader is the likeliest to reach the twist first and draw a card. Some
+cards punish whoever draws them. That would cancel the head start. It fits the data but isn't
+traced through races.
+
 ## Next
 
-`TODO.md` has what's left: logging real games and comparing them with the model.
+`TODO.md` has what's left: logging real games and comparing them with the model, Second Wind's
+whole games with Re-Runner and the Time Imp, tuning Second Wind's optional powers, and mixing the
+two boxes.

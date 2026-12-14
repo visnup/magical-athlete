@@ -11,8 +11,8 @@ import { playoutTask } from "./playouts.ts";
  */
 const hash = createHash("sha256");
 for (const race of [0, 1]) for (const players of [3, 6]) hash.update(JSON.stringify(tableTask(race, { players }, 1, 5000)));
-hash.update(JSON.stringify(gamesTask(5, false, 1, 500)));
-hash.update(JSON.stringify(gamesTask(3, true, 1, 200)));
+hash.update(JSON.stringify(gamesTask(5, false, "base", 1, 500)));
+hash.update(JSON.stringify(gamesTask(3, true, "base", 1, 200)));
 hash.update(JSON.stringify(playoutTask("Mastermind", 5, 1, 5, 1, 20)));
 const sha = hash.digest("hex") + "\n";
 const file = new URL("../engine.sha", import.meta.url);

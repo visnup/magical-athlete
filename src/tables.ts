@@ -1,4 +1,4 @@
-import { GOLD, MILD_MILE, mulberry32, NAMES, type Name, Race, type RaceResult, type Racer, type Rules, shuffle, SILVER, WILD_WILDS } from "./game.ts";
+import { BOXES, type BoxName, GOLD, mulberry32, NAMES, type Name, Race, type RaceResult, type Racer, type Rules, shuffle, SILVER } from "./game.ts";
 import { collect } from "./parallel.ts";
 import RATINGS from "./ratings.json" with { type: "json" };
 import { racerRows, type RacerRow, rowPoints } from "./results.ts";
@@ -7,10 +7,10 @@ import { racerRows, type RacerRow, rowPoints } from "./results.ts";
 export const points = (result: RaceResult, r: Racer, race: number) =>
   rowPoints({ gold: +(result.finishers[0] === r.seat), silver: +(result.finishers[1] === r.seat), bronze: r.bronze }, race);
 
-export const trackFor = (race: number) => [MILD_MILE, WILD_WILDS][race % 2];
+export const trackFor = (race: number, box: BoxName = "base") => BOXES[box].tracks[race % 2];
 
 /** "Race 1, Mild Mile (3/2)": race `race` (0–3), its track and chip values. */
-export const raceTitle = (race: number) => `Race ${race + 1}, ${trackFor(race).name} (${GOLD[race]}/${SILVER[race]})`;
+export const raceTitle = (race: number, box: BoxName = "base") => `Race ${race + 1}, ${trackFor(race, box).name} (${GOLD[race]}/${SILVER[race]})`;
 
 /** Options that can cross to a worker thread: plain data, no functions. */
 export type Options = {
@@ -23,6 +23,8 @@ export type Options = {
   earlier?: Partial<Record<Name, number>>[];
   /** Which batch of `n` races this is, so batches don't repeat each other's seeds. */
   batch?: number;
+  /** Which box's racers, tracks and bronze to race with. */
+  box?: BoxName;
 };
 
 /** One earlier winner per earlier race, drawn by chance of 1st, none of them in `lineup`. */
@@ -50,10 +52,13 @@ function standalone(race: number, lineup: Name[], rng: () => number) {
 
 function race(o: Options, race: number, racers: Name[], rng: () => number) {
   const ratings = o.ratings;
+  const box = BOXES[o.box ?? "base"];
   return new Race({
     racers,
-    track: trackFor(race),
+    track: trackFor(race, o.box),
     rng,
+    deck: box.names.filter((n) => !racers.includes(n)),
+    supply: box.bronze,
     rules: o.rules,
     policy: ratings ? { rating: (name) => ratings[name] ?? 0 } : undefined,
     winners: o.earlier ? winners(o.earlier, racers, rng) : racers.includes("Twin") ? standalone(race, racers, rng) : [],
@@ -63,7 +68,10 @@ function race(o: Options, race: number, racers: Name[], rng: () => number) {
 export function tableTask(r: number, o: Options, seed: number, n: number) {
   const rng = mulberry32(seed + 1000 * (o.batch ?? 0));
   const players = o.players ?? 5;
-  return Array.from({ length: n }, () => racerRows(race(o, r, shuffle([...NAMES], rng).slice(0, players), rng)));
+  return Array.from({ length: n }, () => {
+    const lineup = shuffle([...BOXES[o.box ?? "base"].names], rng).slice(0, players);
+    return racerRows(race(o, r, lineup, rng), lineup);
+  });
 }
 
 /** A row per racer per race in race `r` (0–3), from random lineups. */
@@ -71,10 +79,10 @@ export const tableRows = (r: number, o: Options = {}) => collect<RacerRow>(impor
 
 export function forcedTask(name: Name, r: number, o: Options, seed: number, n: number) {
   const rng = mulberry32(seed);
-  const others = NAMES.filter((x) => x !== name);
+  const others = BOXES[o.box ?? "base"].names.filter((x) => x !== name);
   return Array.from({ length: n }, () => {
-    const result = race(o, r, shuffle([name, ...shuffle(others, rng).slice(0, (o.players ?? 5) - 1)], rng), rng);
-    return racerRows(result).filter((x) => x.racer === name);
+    const lineup = shuffle([name, ...shuffle(others, rng).slice(0, (o.players ?? 5) - 1)], rng);
+    return racerRows(race(o, r, lineup, rng), lineup).filter((x) => x.racer === name);
   });
 }
 

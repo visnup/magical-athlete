@@ -1,24 +1,25 @@
 import { parseArgs } from "node:util";
-import { assign, mulberry32, playGame } from "../src/game.ts";
+import { assign, BOXES, type BoxName, mulberry32, playGame } from "../src/game.ts";
 import { collect } from "../src/parallel.ts";
-import { parquet, query, write } from "../src/results.ts";
+import { boxed, parquet, query, write } from "../src/results.ts";
 
 /**
  * Whole games, drafted by rating and played in each team's best race order: what each draft
  * position is worth, and how well a team's estimated value (`ratings.json`) predicts its score.
- * Writes a row per player per game to results/games-<players>p[-double].parquet.
+ * Writes a row per player per game to results/games-<players>p[-double].parquet, or with
+ * `--box second-wind`, Second Wind alone to results/second-wind-games-<players>p.parquet.
  */
-export function gamesTask(players: number, double: boolean, seed: number, n: number) {
+export function gamesTask(players: number, double: boolean, box: BoxName, seed: number, n: number) {
   const rng = mulberry32(seed);
   const races = [0, 1, 2, 3].flatMap((race) => (double ? [race, race] : [race]));
   return Array.from({ length: n }, () => {
-    const game = playGame({ players, double, rng });
+    const game = playGame({ players, double, rng, box });
     const top = Math.max(...game.scores);
     return game.scores.map((score, player) => ({
       player,
       pick: game.drafters.indexOf(player) + 1,
       team: game.teams[player].join("|"),
-      estimate: assign(game.teams[player], undefined, races).value,
+      estimate: assign(game.teams[player], BOXES[box].ratings.points, races).value,
       score,
       won: score === top ? 1 / game.scores.filter((s) => s === top).length : 0,
     }));
@@ -31,12 +32,14 @@ if (import.meta.main) {
       n: { type: "string", default: "100000" },
       players: { type: "string", default: "5" },
       double: { type: "boolean", default: false },
+      box: { type: "string", default: "base" },
     },
   });
   const n = Number(args.n);
   const players = Number(args.players);
-  const file = `games-${players}p${args.double ? "-double" : ""}`;
-  await write(file, await collect(import.meta.url, "gamesTask", [players, args.double], n, "game"));
+  const box = args.box as BoxName;
+  const file = boxed(`games-${players}p${args.double ? "-double" : ""}`, box);
+  await write(file, await collect(import.meta.url, "gamesTask", [players, args.double, box], n, "game"));
   const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
   console.log(`${n} games of ${players}${args.double ? ", two racers each" : ""}; even odds of winning are ${(100 / players).toFixed(1)}%\n`);
   console.log("| first-round pick | score | wins |\n| --- | --- | --- |");

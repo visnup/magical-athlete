@@ -25,9 +25,16 @@
       Blunderdog forward and catches any 3 Show-Off or Mr. Dice Guy rolls.
 - [x] Second Wind's tracks from photos of the boards: Whirly World's six whirls and Twisty Twirl's
       twist, with all 13 twist cards (`twists.ts`).
-- [ ] Second Wind in whole games. Re-Runner races again for its player as a second racer in every
-      later race. A racer You Tromped on a Time Imp! eliminates races in the next race as an extra
-      racer.
+- [x] Second Wind as a game of its own (`--box second-wind`): its racers on Twisty, Whirly,
+      Twisty, Whirly with its 55 points of bronze, through the dataset readers, `lineup.ts` and
+      `games.ts`.
+- [ ] Second Wind's whole games are missing two cards. Re-Runner races again for its player as a
+      second racer in every later race. A racer You Tromped on a Time Imp! eliminates races in the
+      next race as an extra racer.
+- [ ] Second Wind's optional powers: tune each `choose` against alternatives and playouts, as for
+      the base game (`choices.ts`, `playouts.ts`).
+- [ ] Both boxes mixed: the rulebook's game races Mild Mile, Wild Wilds, Twisty Twirl, Whirly
+      World (p. 19).
 
 ## Analysis
 

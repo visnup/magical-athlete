@@ -2,6 +2,7 @@ import { landing, type Powers, RACERS, rolled } from "./racers.ts";
 import { type Twist, Twists } from "./twists.ts";
 export { TWISTS, type Twist } from "./twists.ts";
 import RATINGS from "./ratings.json" with { type: "json" };
+import SECOND_WIND_RATINGS from "./second-wind.json" with { type: "json" };
 
 export const NAMES = [
   "Alchemist", "Baba Yaga", "Banana", "Blimp", "Centaur", "Cheerleader",
@@ -86,6 +87,26 @@ export const SILVER = [2, 3, 3, 4];
 /** Points in bronze chips in the box, shared by the whole game: 16 one-point and 9 three-point. */
 export const BRONZE = 16 + 9 * 3;
 
+type Ratings = {
+  races: Record<string, Record<string, Partial<Record<Name, number>>>>;
+  points: Partial<Record<Name, number[]>>;
+  draft: Partial<Record<Name, number>>;
+  first: Partial<Record<Name, number[]>>;
+};
+
+/**
+ * A standalone game: its racers, the two tracks its races alternate between, the bronze in its
+ * box, and the ratings `lineup.ts --write` saves for it. `slug` prefixes its files in results/.
+ */
+export type Box = { slug: string; names: readonly Name[]; tracks: readonly [Track, Track]; bronze: number; ratings: Ratings };
+export const BOXES = {
+  base: { slug: "", names: NAMES, tracks: [MILD_MILE, WILD_WILDS], bronze: BRONZE, ratings: RATINGS as Ratings },
+  // Second Wind's box has 28 one-point and 9 three-point bronze chips (p. 31).
+  "second-wind": { slug: "second-wind", names: SECOND_WIND, tracks: [TWISTY_TWIRL, WHIRLY_WORLD], bronze: 28 + 9 * 3, ratings: SECOND_WIND_RATINGS as Ratings },
+} satisfies Record<string, Box>;
+export type BoxName = keyof typeof BOXES;
+const boxOf = new Map<Name, Box>(Object.values(BOXES).flatMap((b) => b.names.map((n) => [n, b] as const)));
+
 export type Racer = {
   name: Name;
   seat: number;
@@ -126,8 +147,10 @@ export type Policy = {
 
 export const defaultPolicy: Policy = {
   // From `lineup.ts --write`: points per race on this track at this many racers, or draft value.
-  rating: (name, race) =>
-    (race && (RATINGS.races as Record<string, Record<number, Record<Name, number>>>)[race.track.name]?.[race.racers.length]?.[name]) ?? RATINGS.draft[name],
+  rating: (name, race) => {
+    const { ratings } = boxOf.get(name)!;
+    return (race && ratings.races[race.track.name]?.[race.racers.length]?.[name]) ?? ratings.draft[name] ?? 0;
+  },
   reroll(race, r, roll) {
     if (race.has(r, "Alchemist") && roll <= 2) return false;
     if (race.has(r, "Sisyphus") && roll === 6) return true;
@@ -146,7 +169,7 @@ function best(names: Name[], rating: (n: Name) => number): Name {
  * The best assignment of racers to races, by points per race (`ratings.json` by default):
  * `order[i]` is the race `team[i]` plays in. A race listed twice takes two racers.
  */
-export function assign(team: Name[], points: Record<Name, number[]> = RATINGS.points, races = [0, 1, 2, 3].slice(4 - team.length)) {
+export function assign(team: Name[], points: Partial<Record<Name, number[]>> = RATINGS.points, races = [0, 1, 2, 3].slice(4 - team.length)) {
   let value = -Infinity;
   let order: number[] = [];
   const go = (i: number, left: number[], v: number, o: number[]) => {
@@ -155,7 +178,7 @@ export function assign(team: Name[], points: Record<Name, number[]> = RATINGS.po
       return;
     }
     left.forEach((race, j) => {
-      if (left.indexOf(race) === j) go(i + 1, [...left.slice(0, j), ...left.slice(j + 1)], v + points[team[i]][race], [...o, race]);
+      if (left.indexOf(race) === j) go(i + 1, [...left.slice(0, j), ...left.slice(j + 1)], v + points[team[i]]![race], [...o, race]);
     });
   };
   go(0, races, 0, []);
@@ -890,6 +913,8 @@ export type GameOptions = {
    */
   choose?: (player: number, hands: Name[][], race: number, scores: number[]) => Name | undefined;
   schedule?: Track[];
+  /** Which box's racers, tracks and bronze the game plays with. */
+  box?: BoxName;
   log?: boolean;
   /** The 2-player and 3-player variants: each player drafts 8 and races two at a time. */
   double?: boolean;
@@ -912,8 +937,9 @@ export type GameResult = {
 export function playGame(o: GameOptions): GameResult {
   const rng = o.rng ?? Math.random;
   const policy = { ...defaultPolicy, ...o.policy };
-  const schedule = o.schedule ?? [MILD_MILE, WILD_WILDS, MILD_MILE, WILD_WILDS];
-  let deck = shuffle([...NAMES], rng);
+  const box: Box = BOXES[o.box ?? "base"];
+  const schedule = o.schedule ?? [...box.tracks, ...box.tracks];
+  let deck = shuffle([...box.names], rng);
   let teams = o.teams;
   let drafters: number[] = [];
   if (teams) {
@@ -946,7 +972,7 @@ export function playGame(o: GameOptions): GameResult {
   const races: RaceResult[] = [];
   const logs: string[][] = [];
   const winners: Name[] = [];
-  let supply = BRONZE;
+  let supply = box.bronze;
   let first = Math.floor(rng() * o.players);
   for (let i = 0; i < schedule.length; i++) {
     // Everyone reveals at once, so each choice sees only the hands and scores so far.
@@ -955,7 +981,7 @@ export function playGame(o: GameOptions): GameResult {
       const pick = each === 1 ? o.choose?.(p, hands, i, scores) : undefined;
       if (pick) return [pick];
       const races = [0, 1, 2, 3].slice(i).flatMap((race) => Array(each).fill(race));
-      const { order } = assign(hand, RATINGS.points, races);
+      const { order } = assign(hand, box.ratings.points, races);
       return hand.filter((_, k) => order[k] === i);
     });
     picks.forEach((ps, p) => {

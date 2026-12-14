@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { assign, GOLD, mulberry32, NAMES, type Name, shuffle, SILVER } from "../src/game.ts";
-import { averagesSql, parquet, pointsSql, query, races, write } from "../src/results.ts";
+import { assign, BOXES, type BoxName, GOLD, mulberry32, type Name, shuffle, SILVER } from "../src/game.ts";
+import { averagesSql, boxed, parquet, pointsSql, query, races, write } from "../src/results.ts";
 import { forcedRows } from "../src/tables.ts";
 
 /**
@@ -11,7 +11,8 @@ import { forcedRows } from "../src/tables.ts";
  * team's value is its best assignment of four racers to the four races; a racer's draft value is
  * the average value of teams that include it (results/lineup-draft.parquet). `--write` saves both
  * to ratings.json, which the engine plays by, with each racer's chance of 1st in each race, which
- * standalone races draw Twin's earlier winners from.
+ * standalone races draw Twin's earlier winners from. `--box second-wind` does the same for Second
+ * Wind alone, into second-wind.json.
  */
 const { values: args } = parseArgs({
   options: {
@@ -19,26 +20,29 @@ const { values: args } = parseArgs({
     players: { type: "string", default: "5" },
     teams: { type: "string", default: "20000" },
     write: { type: "boolean", default: false },
+    box: { type: "string", default: "base" },
   },
 });
 const players = Number(args.players);
 const teams = Number(args.teams);
+const box = args.box as BoxName;
+const NAMES = BOXES[box].names;
 const games = [0, 1, 2, 3];
-const tables = await Promise.all(games.map((race) => query(averagesSql(race, races(race, players)))));
+const tables = await Promise.all(games.map((race) => query(averagesSql(race, races(race, players, box)))));
 const twin = [];
-for (const race of games) {
+for (const race of NAMES.includes("Twin") ? games : []) {
   const earlier = tables.slice(0, race).map((rows) => Object.fromEntries(rows.map((r) => [r.racer, r.first])));
   for (const row of (await forcedRows("Twin", race, { n: Number(args.n), players, earlier })).map((r) => ({ game_race: race + 1, ...r }))) twin.push(row);
 }
-await write("lineup-twin", twin);
-const twins = await query(`select game_race, avg(p) points, avg(gold) first from (${games.map((race) =>
+if (twin.length) await write("lineup-twin", twin);
+const twins = !twin.length ? [] : await query(`select game_race, avg(p) points, avg(gold) first from (${games.map((race) =>
   `select game_race, gold, ${pointsSql(race)} p from ${parquet("lineup-twin")} where game_race = ${race + 1}`).join(" union all ")}) group by all`);
 const table4 = Object.fromEntries(NAMES.map((name) => [name, games.map((race) =>
   name === "Twin" ? twins.find((r) => r.game_race === race + 1)!.points : tables[race].find((r) => r.racer === name)!.points)])) as Record<Name, number[]>;
 const pts = (name: Name, race: number) => table4[name][race];
 const best = (team: Name[]) => assign(team, table4);
 
-console.log(`Points per race at ${players} players (races alternate Mild Mile and Wild Wilds):\n`);
+console.log(`Points per race at ${players} players (races alternate ${BOXES[box].tracks.map((t) => t.name).join(" and ")}):\n`);
 console.log(`| racer | race 1 (${GOLD[0]}/${SILVER[0]}) | race 2 (${GOLD[1]}/${SILVER[1]}) | race 3 (${GOLD[2]}/${SILVER[2]}) | race 4 (${GOLD[3]}/${SILVER[3]}) | best race | draft value |`);
 console.log("| --- | --- | --- | --- | --- | --- | --- |");
 
@@ -56,7 +60,7 @@ for (const name of NAMES) {
   draft.set(name, total / teams);
 }
 const mean = [...draft.values()].reduce((s, v) => s + v, 0) / draft.size;
-await write("lineup-draft", NAMES.map((name) => ({
+await write(boxed("lineup-draft", box), NAMES.map((name) => ({
   racer: name,
   ...Object.fromEntries(games.map((race) => [`race${race + 1}`, pts(name, race)])),
   value: draft.get(name)! - mean,
@@ -73,9 +77,9 @@ console.log(`\nDraft value: a team's best total with this racer, against the ave
 if (args.write) {
   const round = (x: number) => Math.round(x * 100) / 100;
   // Each track's points average its two races' chip values.
-  const byTrack = Object.fromEntries(await Promise.all(["Mild Mile", "Wild Wilds"].map(async (track, t) =>
+  const byTrack = Object.fromEntries(await Promise.all(BOXES[box].tracks.map(async ({ name: track }, t) =>
     [track, Object.fromEntries(await Promise.all([3, 4, 5, 6].map(async (n) => {
-      const rows = await query(`select racer, avg(${pointsSql(t)} + ${pointsSql(t + 2)}) / 2 points from ${races(t, n)} group by racer order by racer`);
+      const rows = await query(`select racer, avg(${pointsSql(t)} + ${pointsSql(t + 2)}) / 2 points from ${races(t, n, box)} group by racer order by racer`);
       return [n, Object.fromEntries(rows.map((r) => [r.racer, round(r.points)]))];
     })))])));
   const ratings = {
@@ -85,5 +89,5 @@ if (args.write) {
     first: Object.fromEntries(NAMES.map((name) => [name, games.map((race) =>
       Math.round(1000 * (name === "Twin" ? twins.find((r) => r.game_race === race + 1)! : tables[race].find((r) => r.racer === name)!).first) / 1000)])),
   };
-  writeFileSync(new URL("../src/ratings.json", import.meta.url), JSON.stringify(ratings, null, 2) + "\n");
+  writeFileSync(new URL(`../src/${box === "base" ? "ratings" : box}.json`, import.meta.url), JSON.stringify(ratings, null, 2) + "\n");
 }

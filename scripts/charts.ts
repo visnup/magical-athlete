@@ -1,8 +1,8 @@
 import * as Plot from "@observablehq/plot";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { SECOND_WIND } from "../src/game.ts";
-import { averagesSql, parquet, playersSql, pointsSql, query, races, trackSlug } from "../src/results.ts";
+import { BOXES, type BoxName } from "../src/game.ts";
+import { averagesSql, boxed, parquet, playersSql, pointsSql, query, races, trackSlug } from "../src/results.ts";
 import { spreadSql } from "./spread.ts";
 
 /** Draws the charts in README.md into charts/, from the raw data in results/. */
@@ -21,6 +21,8 @@ const art = {
   paper: "#ffffff",
   ink: "#381308",
   gray: "#9f7f75",
+  purple: "#8b4fd8", // Second Wind's tracks
+  gold: "#f2a900",
 };
 /** An interpolator from `low` through `mid` to `high`, in RGB. */
 const between = (low: string, mid: string, high: string) => {
@@ -57,10 +59,11 @@ function save(name: string, options: Plot.PlotOptions, legend?: string) {
 
 mkdirSync(dir, { recursive: true });
 
-// Blue and red only ever mean the tracks. A signed difference is pink to green on `change`. Dashed
+// Blue and red only ever mean the base game's tracks, and purple and gold Second Wind's. A signed difference is pink to green on `change`. Dashed
 // lines are a fair or even share, solid ones zero difference.
 const tracks = ["Mild Mile", "Wild Wilds"];
-const trackColor = { domain: tracks, range: [art.blue, art.red] };
+const trackColors: Record<BoxName, string[]> = { base: [art.blue, art.red], "second-wind": [art.purple, art.gold] };
+const trackColor = { domain: tracks, range: trackColors.base };
 const diverging = between(art.pink, art.paper, art.green);
 const change = { type: "diverging-sqrt", interpolate: diverging } as const;
 const trackOf = (race: number) => tracks[(race - 1) % 2];
@@ -81,8 +84,6 @@ const ends = (data: Row[], right: (r: Row) => boolean, options: Plot.TextOptions
   Plot.text(data.filter((r) => !right(r)), { ...options, textAnchor: "end", dx: -4, fontSize: 8 }),
 ];
 
-const scored = (columns: string, n: number | "*" = 5) =>
-  [0, 1].map((race) => `select '${tracks[race]}' track, ${columns}, ${pointsSql(race)} points from ${races(race, n)}`).join(" union all ");
 
 /**
  * Moves text labels down, in pixels, until no two in a facet overlap, estimating each label's
@@ -108,73 +109,8 @@ const unclutter = <T extends Plot.MarkOptions>(options: T, { gap = 11, em = 6 } 
     return { data, facets, channels: { x: { value: xs }, y: { value: ys } } };
   });
 
-// Points per race: the chance of each score in a race of 5, with each racer's average, strongest racers first.
-const distribution = await query(`
-  with r as (${scored("racer")}),
-  means as (select track, racer, avg(points) mean from r group by all),
-  ranked as (select racer, avg(mean) rank from means group by racer),
-  counts as (select track, racer, least(points, 12) points, count(*) n from r group by all)
-  select track, racer, points, n / sum(n) over (partition by track, racer) chance, mean, rank
-  from counts join means using (track, racer) join ranked using (racer)`);
-const order = [...new Map(distribution.toSorted((a, b) => b.rank - a.rank).map((r) => [r.racer, r])).keys()];
-const rows = [...Map.groupBy(distribution, (r) => `${r.track}\0${r.racer}`).values()];
-const likeliest = rows.flatMap((rs) => rs.toSorted((a, b) => b.chance - a.chance).slice(0, 2));
-const peak = Object.fromEntries(tracks.map((t) => [t, Math.max(...distribution.filter((r) => r.track === t).map((r) => r.chance))]));
-const scores = { x1: (r: Row) => r.points - 0.5, x2: (r: Row) => r.points + 0.5, y: "racer", fx: "track", inset: 0.5 };
-save("points", {
-  marginLeft: 100,
-  x: { label: "points in one race of 5 (12 means 12 or more; | is the average)", domain: [-0.5, 12.5], ticks: [0, 2, 4, 6, 8, 10, 12] },
-  y: { domain: order, label: null, grid: true },
-  fx: { domain: tracks, label: null },
-  color: trackColor,
-  marks: [
-    Plot.barX(distribution, { ...scores, fill: "track", fillOpacity: (r) => r.chance / peak[r.track] }),
-    Plot.tickX(rows.map((rs) => rs[0]), { x: "mean", y: "racer", fx: "track", strokeWidth: 1.5 }),
-    Plot.text(likeliest, { x: "points", y: "racer", fx: "track", text: (r) => `${Math.round(100 * r.chance)}%`, fontSize: 8 }),
-  ],
-});
-
-// Chances of 1st and 2nd, by chance of either.
-const medals = await query(`
-  ${[0, 1].map((race) => `
-    select racer, '${tracks[race]}' track, '1st' place, avg(gold) p from ${races(race)} group by racer
-    union all
-    select racer, '${tracks[race]}' track, '2nd' place, avg(silver) p from ${races(race)} group by racer`).join(" union all ")}
-  order by place`);
-const byMedal = [...Map.groupBy(medals, (r) => r.racer)].map(([racer, rs]) => [racer, rs.reduce((s, r) => s + r.p, 0)] as const);
-save("places", {
-  marginLeft: 100,
-  x: { label: "chance of 1st (solid) and 2nd (faded) in one race of 5", percent: true, grid: true },
-  y: { domain: byMedal.toSorted((a, b) => b[1] - a[1]).map(([racer]) => racer), label: null, grid: true },
-  fx: { domain: tracks, label: null },
-  color: trackColor,
-  marks: [
-    Plot.barX(medals, { x: "p", y: "racer", fx: "track", fill: "track", fillOpacity: (r) => (r.place === "1st" ? 1 : 0.4) }),
-    Plot.text(medals, Plot.stackX({ x: "p", y: "racer", fx: "track", text: (r) => (r.p >= 0.1 ? `${Math.round(100 * r.p)}%` : ""), fontSize: 8 })),
-  ],
-});
-
-// Player count: fair shares per race by number of players, for the racers that rise or fall most.
-const byPlayers = await query(`
-  select track, players, racer, avg(points) * players / if(track = 'Mild Mile', 5, 7) shares
-  from (${scored(`${playersSql} players, racer`, "*")})
-  where racer in ('Scoocher', 'Sisyphus', 'Romantic', 'Suckerfish', 'Dicemonger', 'Lovable Loser', 'M.O.U.T.H.', 'Alchemist', 'Hypnotist')
-  group by track, players, racer order by players`);
-save("players", {
-  marginRight: 90,
-  x: { label: "players", ticks: [3, 4, 5, 6], tickFormat: "d" },
-  y: { label: "fair shares per race", grid: true, type: "sqrt" },
-  fx: { domain: tracks, label: null, padding: 0.3 },
-  color: trackColor,
-  marks: [
-    Plot.ruleY([1], dashed),
-    Plot.lineY(byPlayers, { x: "players", y: "shares", fx: "track", z: "racer", stroke: "track", marker: true }),
-    Plot.text(byPlayers, unclutter(Plot.selectLast({ x: "players", y: "shares", fx: "track", z: "racer", text: "racer", textAnchor: "start", dx: 6, ...halo }))),
-  ],
-});
-
 // Matchups: the row racer's points minus the column racer's, in the same race of 6.
-async function matchupChart(name: string, from: string, race: number, options: Plot.PlotOptions = {}) {
+async function matchupChart(name: string, from: string, race: number, track: string, options: Plot.PlotOptions = {}) {
   const matchups = await query(`
     with r as (select race, racer, ${pointsSql(race)} p from ${from})
     select a.racer, b.racer opponent, avg(a.p - b.p) diff from r a join r b on a.race = b.race and a.racer <> b.racer group by all`);
@@ -195,26 +131,143 @@ async function matchupChart(name: string, from: string, race: number, options: P
       Plot.cell(matchups, { x: "opponent", y: "racer", fill: "diff", inset: 1, sort: { x: "fill", y: "-fill", reduce: "mean" } }),
       Plot.text(extremes, { x: "opponent", y: "racer", text: (r) => plus(r.diff, Math.abs(r.diff) < 10 ? 1 : 0), fill: (r) => (Math.abs(r.diff) > limit / 2 ? art.paper : "currentColor"), fontSize: 7 }),
     ],
-  }, `${[...tracks, "Twisty Twirl", "Whirly World"][race]}: row racer's points minus the column opponent's per race`);
+  }, `${track}: row racer's points minus the column opponent's per race`);
 }
-for (const race of [0, 1]) await matchupChart(`matchups-race${race + 1}`, races(race, 6), race);
 
-// Draft value, and the race each racer is usually played in.
-const draft = await query(`
-  select racer, value, [in_race1, in_race2, in_race3, in_race4].list_position(greatest(in_race1, in_race2, in_race3, in_race4)) race
-  from ${parquet("lineup-draft")} order by value desc`);
-save("draft-value", {
-  marginLeft: 100,
-  marginRight: 60,
-  x: { label: "points per game over an average pick", grid: true },
-  y: { domain: draft.map((r) => r.racer), label: null, grid: true },
-  color: change,
-  marks: [
-    Plot.ruleX([0], dashed),
-    Plot.dot(draft, { y: "racer", x: "value", fill: "value", stroke: "currentColor", strokeWidth: 0.5, r: 3 }),
-    Plot.text(draft, { y: "racer", x: "value", text: (r) => `${plus(r.value)}, race ${r.race}`, textAnchor: "start", dx: 6, fontSize: 8 }),
-  ],
-});
+/**
+ * The charts every box gets from its race dataset and lineups: points, places, player count,
+ * matchups, draft value, spread and seats. `named` are the racers the player-count chart follows.
+ */
+async function boxCharts(box: BoxName, named: string[]) {
+  const out = (name: string) => boxed(name, box);
+  const tracks = BOXES[box].tracks.map((t) => t.name);
+  const trackColor = { domain: tracks, range: trackColors[box] };
+  const raceLabel = (race: number) => `Race ${race}, ${tracks[(race - 1) % 2]}`;
+  const scored = (columns: string, n: number | "*" = 5) =>
+    [0, 1].map((race) => `select '${tracks[race]}' track, ${columns}, ${pointsSql(race)} points from ${races(race, n, box)}`).join(" union all ");
+  // Points per race: the chance of each score in a race of 5, with each racer's average, strongest racers first.
+  const distribution = await query(`
+    with r as (${scored("racer")}),
+    means as (select track, racer, avg(points) mean from r group by all),
+    ranked as (select racer, avg(mean) rank from means group by racer),
+    counts as (select track, racer, least(points, 12) points, count(*) n from r group by all)
+    select track, racer, points, n / sum(n) over (partition by track, racer) chance, mean, rank
+    from counts join means using (track, racer) join ranked using (racer)`);
+  const order = [...new Map(distribution.toSorted((a, b) => b.rank - a.rank).map((r) => [r.racer, r])).keys()];
+  const rows = [...Map.groupBy(distribution, (r) => `${r.track}\0${r.racer}`).values()];
+  const likeliest = rows.flatMap((rs) => rs.toSorted((a, b) => b.chance - a.chance).slice(0, 2));
+  const peak = Object.fromEntries(tracks.map((t) => [t, Math.max(...distribution.filter((r) => r.track === t).map((r) => r.chance))]));
+  const scores = { x1: (r: Row) => r.points - 0.5, x2: (r: Row) => r.points + 0.5, y: "racer", fx: "track", inset: 0.5 };
+  save(out("points"), {
+    marginLeft: 100,
+    x: { label: "points in one race of 5 (12 means 12 or more; | is the average)", domain: [-0.5, 12.5], ticks: [0, 2, 4, 6, 8, 10, 12] },
+    y: { domain: order, label: null, grid: true },
+    fx: { domain: tracks, label: null },
+    color: trackColor,
+    marks: [
+      Plot.barX(distribution, { ...scores, fill: "track", fillOpacity: (r) => r.chance / peak[r.track] }),
+      Plot.tickX(rows.map((rs) => rs[0]), { x: "mean", y: "racer", fx: "track", strokeWidth: 1.5 }),
+      Plot.text(likeliest, { x: "points", y: "racer", fx: "track", text: (r) => `${Math.round(100 * r.chance)}%`, fontSize: 8 }),
+    ],
+  });
+
+  // Chances of 1st and 2nd, by chance of either.
+  const medals = await query(`
+    ${[0, 1].map((race) => `
+      select racer, '${tracks[race]}' track, '1st' place, avg(gold) p from ${races(race, 5, box)} group by racer
+      union all
+      select racer, '${tracks[race]}' track, '2nd' place, avg(silver) p from ${races(race, 5, box)} group by racer`).join(" union all ")}
+    order by place`);
+  const byMedal = [...Map.groupBy(medals, (r) => r.racer)].map(([racer, rs]) => [racer, rs.reduce((s, r) => s + r.p, 0)] as const);
+  save(out("places"), {
+    marginLeft: 100,
+    x: { label: "chance of 1st (solid) and 2nd (faded) in one race of 5", percent: true, grid: true },
+    y: { domain: byMedal.toSorted((a, b) => b[1] - a[1]).map(([racer]) => racer), label: null, grid: true },
+    fx: { domain: tracks, label: null },
+    color: trackColor,
+    marks: [
+      Plot.barX(medals, { x: "p", y: "racer", fx: "track", fill: "track", fillOpacity: (r) => (r.place === "1st" ? 1 : 0.4) }),
+      Plot.text(medals, Plot.stackX({ x: "p", y: "racer", fx: "track", text: (r) => (r.p >= 0.1 ? `${Math.round(100 * r.p)}%` : ""), fontSize: 8 })),
+    ],
+  });
+
+  // Player count: fair shares per race by number of players, for the racers that rise or fall most.
+  const byPlayers = await query(`
+    select track, players, racer, avg(points) * players / if(track = '${tracks[0]}', 5, 7) shares
+    from (${scored(`${playersSql} players, racer`, "*")})
+    where racer in (${named.map((n) => `'${n}'`).join(", ")})
+    group by track, players, racer order by players`);
+  save(out("players"), {
+    marginRight: 90,
+    x: { label: "players", ticks: [3, 4, 5, 6], tickFormat: "d" },
+    y: { label: "fair shares per race", grid: true, type: "sqrt" },
+    fx: { domain: tracks, label: null, padding: 0.3 },
+    color: trackColor,
+    marks: [
+      Plot.ruleY([1], dashed),
+      Plot.lineY(byPlayers, { x: "players", y: "shares", fx: "track", z: "racer", stroke: "track", marker: true }),
+      Plot.text(byPlayers, unclutter(Plot.selectLast({ x: "players", y: "shares", fx: "track", z: "racer", text: "racer", textAnchor: "start", dx: 6, ...halo }))),
+    ],
+  });
+
+  for (const race of [0, 1]) await matchupChart(out(`matchups-race${race + 1}`), races(race, 6, box), race, tracks[race]);
+
+  // Draft value, and the race each racer is usually played in.
+  const draft = await query(`
+    select racer, value, [in_race1, in_race2, in_race3, in_race4].list_position(greatest(in_race1, in_race2, in_race3, in_race4)) race
+    from ${parquet(boxed("lineup-draft", box))} order by value desc`);
+  save(out("draft-value"), {
+    marginLeft: 100,
+    marginRight: 60,
+    x: { label: "points per game over an average pick", grid: true },
+    y: { domain: draft.map((r) => r.racer), label: null, grid: true },
+    color: change,
+    marks: [
+      Plot.ruleX([0], dashed),
+      Plot.dot(draft, { y: "racer", x: "value", fill: "value", stroke: "currentColor", strokeWidth: 0.5, r: 3 }),
+      Plot.text(draft, { y: "racer", x: "value", text: (r) => `${plus(r.value)}, race ${r.race}`, textAnchor: "start", dx: 6, fontSize: 8 }),
+    ],
+  });
+
+  // Spread: safe against swingy in race 4.
+  const spread = await query(spreadSql(3, box));
+  save(out("spread"), {
+    inset: 10,
+    x: { label: "chance of scoring nothing in race 4", percent: true, grid: true },
+    y: { label: "chance of at least gold", percent: true, grid: true },
+    r: { label: "standard deviation" },
+    marks: [
+      Plot.dot(spread, { x: "zero", y: "gold", r: "sd", fill: trackColor.range[1], fillOpacity: 0.5 }),
+      Plot.text(spread, unclutter({ x: "zero", y: "gold", text: "racer", dy: -10, fontSize: 8, ...halo }, { gap: 9, em: 5 })),
+      Plot.text(["← protecting a lead: rarely nothing"], { frameAnchor: "bottom-left", textAnchor: "start", dx: 4, dy: -4, fill: noise }),
+      Plot.text(["catching up: often gold ↑"], { frameAnchor: "top-right", textAnchor: "end", dx: -4, dy: 4, fill: noise }),
+    ],
+  });
+
+  // Seats: each seat's points against the average seat at its table.
+  const seats = await query(`
+    select *, points / avg(points) over (partition by race, players) - 1 edge from (
+      ${[0, 1].map((race) => `
+        select ${race + 1} race, '${tracks[race]}' track, ${playersSql} players, seat + 1 seat, avg(${pointsSql(race)}) points
+        from ${races(race, "*", box)} group by all`).join(" union all ")}
+    ) order by race, players, seat`);
+  save(out("seats"), {
+    marginRight: 30,
+    x: { label: "seat (1 goes first)", ticks: [1, 2, 3, 4, 5, 6], tickFormat: "d" },
+    y: { label: "points against an average seat at the table", grid: true, tickFormat: "+.0%" },
+    fx: { tickFormat: raceLabel, label: null },
+    color: trackColor,
+    marks: [
+      Plot.ruleY([0], dashed),
+      Plot.lineY(seats, { x: "seat", y: "edge", z: "players", fx: "race", stroke: "track", marker: true }),
+      Plot.text(seats, unclutter(Plot.selectLast({ x: "seat", y: "edge", z: "players", fx: "race", text: (r) => `${r.players}p`, textAnchor: "start", dx: 6, ...halo }))),
+    ],
+  });
+}
+
+await boxCharts("base", ["Scoocher", "Sisyphus", "Romantic", "Suckerfish", "Dicemonger", "Lovable Loser", "M.O.U.T.H.", "Alchemist", "Hypnotist"]);
+await boxCharts("second-wind", ["Streaker", "Nemesis", "Icarus", "Gloth", "Penguin", "Stepdad", "Kingtripper", "Blunderdog", "Re-Runner"]);
+
 
 // Optional powers: each alternative's points against the current choice. Never using the power is off the chart.
 const choices = await query(`
@@ -281,22 +334,24 @@ save("twin", {
 });
 
 // Whole games: wins by draft position, against an even share.
-const games = await query(`
-  select ${playersSql} players, filename like '%-double%' double, pick, avg(won) won
-  from ${parquet("games-*", true)} group by all order by players desc, double, pick`);
-const gameLabel = (r: Row) => `${r.players} players${r.double ? ", two racers each" : ""}: pick ${r.pick}`;
-save("games", {
-  marginLeft: 220,
-  marginRight: 40,
-  x: { label: "chance of winning; dashed: an even share", percent: true, grid: true, zero: true },
-  y: { domain: games.map(gameLabel), label: null },
-  color: change,
-  marks: [
-    Plot.tickX(games, { y: gameLabel, x: (r) => 1 / r.players, ...dashed }),
-    ...lollipop(games, { y: gameLabel, x1: (r) => 1 / r.players, x2: "won", fill: (r) => r.won - 1 / r.players }),
-    ...ends(games, (r) => r.won > 1 / r.players, { y: gameLabel, x: "won", text: (r) => percent(r.won) }),
-  ],
-});
+for (const box of ["base", "second-wind"] as const) {
+  const games = await query(`
+    select ${playersSql} players, filename like '%-double%' double, pick, avg(won) won
+    from ${parquet(boxed("games-*", box), true)} group by all order by players desc, double, pick`);
+  const gameLabel = (r: Row) => `${r.players} players${r.double ? ", two racers each" : ""}: pick ${r.pick}`;
+  save(boxed("games", box), {
+    marginLeft: 220,
+    marginRight: 40,
+    x: { label: "chance of winning; dashed: an even share", percent: true, grid: true, zero: true },
+    y: { domain: games.map(gameLabel), label: null },
+    color: change,
+    marks: [
+      Plot.tickX(games, { y: gameLabel, x: (r) => 1 / r.players, ...dashed }),
+      ...lollipop(games, { y: gameLabel, x1: (r) => 1 / r.players, x2: "won", fill: (r) => r.won - 1 / r.players }),
+      ...ends(games, (r) => r.won > 1 / r.players, { y: gameLabel, x: "won", text: (r) => percent(r.won) }),
+    ],
+  });
+}
 
 // Drafting and in-game strategies against the field.
 const strategies = await query(`
@@ -317,91 +372,7 @@ save("strategies", {
   ],
 });
 
-// Spread: safe against swingy in race 4.
-const spread = await query(spreadSql(3));
-save("spread", {
-  inset: 10,
-  x: { label: "chance of scoring nothing in race 4", percent: true, grid: true },
-  y: { label: "chance of at least gold", percent: true, grid: true },
-  r: { label: "standard deviation" },
-  marks: [
-    Plot.dot(spread, { x: "zero", y: "gold", r: "sd", fill: trackColor.range[1], fillOpacity: 0.5 }),
-    Plot.text(spread, unclutter({ x: "zero", y: "gold", text: "racer", dy: -10, fontSize: 8, ...halo }, { gap: 9, em: 5 })),
-    Plot.text(["← protecting a lead: rarely nothing"], { frameAnchor: "bottom-left", textAnchor: "start", dx: 4, dy: -4, fill: noise }),
-    Plot.text(["catching up: often gold ↑"], { frameAnchor: "top-right", textAnchor: "end", dx: -4, dy: 4, fill: noise }),
-  ],
-});
 
-// Seats: each seat's points against the average seat at its table.
-const seats = await query(`
-  select *, points / avg(points) over (partition by race, players) - 1 edge from (
-    ${[0, 1].map((race) => `
-      select ${race + 1} race, '${tracks[race]}' track, ${playersSql} players, seat + 1 seat, avg(${pointsSql(race)}) points
-      from ${races(race, "*")} group by all`).join(" union all ")}
-  ) order by race, players, seat`);
-save("seats", {
-  marginRight: 30,
-  x: { label: "seat (1 goes first)", ticks: [1, 2, 3, 4, 5, 6], tickFormat: "d" },
-  y: { label: "points against an average seat at the table", grid: true, tickFormat: "+.0%" },
-  fx: { tickFormat: raceLabel, label: null },
-  color: trackColor,
-  marks: [
-    Plot.ruleY([0], dashed),
-    Plot.lineY(seats, { x: "seat", y: "edge", z: "players", fx: "race", stroke: "track", marker: true }),
-    Plot.text(seats, unclutter(Plot.selectLast({ x: "seat", y: "edge", z: "players", fx: "race", text: (r) => `${r.players}p`, textAnchor: "start", dx: 6, ...halo }))),
-  ],
-});
-
-// Second Wind: every racer's points on each track in races drawn from all 72, as the four races of a
-// game with both boxes, the expansion's in ink and the standouts named.
-const sw = `(${SECOND_WIND.map((n) => `'${n.replaceAll("'", "''")}'`).join(", ")})`;
-const mixed = (race: number) => parquet(`second-wind-${["mild", "wild", "twisty", "whirly"][race]}-5p`);
-const expansion = await query(`
-  select racer, racer in ${sw} new, m.points mild, w.points wild, t.points twisty, h.points whirly
-  from (${averagesSql(0, mixed(0))}) m join (${averagesSql(1, mixed(1))}) w using (racer)
-  join (${averagesSql(2, mixed(2))}) t using (racer) join (${averagesSql(3, mixed(3))}) h using (racer)`);
-const scatter = (name: string, x: string, y: string, labels: [string, string], fair: [number, number]) =>
-  save(name, {
-    inset: 10,
-    marginRight: 50,
-    x: { label: labels[0], grid: true },
-    y: { label: labels[1], grid: true },
-    marks: [
-      Plot.ruleX([fair[0]], dashed),
-      Plot.ruleY([fair[1]], dashed),
-      Plot.dot(expansion.filter((r) => !r.new), { x, y, stroke: noise, r: 3 }),
-      Plot.dot(expansion.filter((r) => r.new), { x, y, fill: "currentColor", r: 3 }),
-      Plot.text(expansion.filter((r) => standouts.includes(r.racer)), unclutter({
-        x, y, text: "racer", textAnchor: "start", dx: 6, fill: (r: Row) => (r.new ? "currentColor" : noise), stroke: art.paper, fontSize: 8,
-      }, { gap: 9, em: 5 })),
-      Plot.text(["filled: Second Wind; dashed: a fair share"], { frameAnchor: "bottom-right", textAnchor: "end", dx: -4, dy: -4, fill: noise }),
-    ],
-  });
-const standouts = ["Streaker", "Understudy", "Penguin", "Nemesis", "Stepdad", "Party Pooper", "Hotel", "Icarus", "Re-Runner", "Speed Demon", "Cheatah", "Scoocher", "Sisyphus", "Lovable Loser", "Dicemonger"];
-scatter("second-wind", "mild", "wild", ["race 1 points, Mild Mile", "race 2 points, Wild Wilds"], [1, 1.4]);
-scatter("second-wind-tracks", "twisty", "whirly", ["race 3 points, Twisty Twirl", "race 4 points, Whirly World"], [1.4, 1.8]);
-
-for (const race of [0, 1, 2, 3]) await matchupChart(`second-wind-matchups-race${race + 1}`, mixed(race), race, { width: 1200 });
-
-// Second Wind: each base racer's points in races drawn from all 72, against base racers only.
-const shift = await query(`
-  ${[0, 1].map((race) => `
-    select ${race + 1} race, racer, avg(${pointsSql(race, "m.")}) - any_value(b.points) change
-    from ${mixed(race)} m join (${averagesSql(race)}) b using (racer)
-    group by racer`).join(" union all ")}`);
-save("second-wind-shift", {
-  marginLeft: 100,
-  marginRight: 40,
-  x: { label: "points per race with Second Wind racers in the field", grid: true },
-  y: { domain: shift.filter((r) => r.race === 2).toSorted((a, b) => b.change - a.change).map((r) => r.racer), label: null, grid: true },
-  fx: { tickFormat: raceLabel, label: null },
-  color: change,
-  marks: [
-    Plot.ruleX([0]),
-    ...lollipop(shift, { fx: "race", y: "racer", x1: 0, x2: "change", fill: "change" }),
-    ...ends(shift.filter((r) => Math.abs(r.change) >= 0.1), (r) => r.change >= 0, { fx: "race", y: "racer", x: "change", text: (r) => plus(r.change) }),
-  ],
-});
 
 // Sensitivity to unsettled rules.
 const readings = { backwards: "main moves can go backwards", queue: "triggers queue even if the board changed" };

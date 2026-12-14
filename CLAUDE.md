@@ -16,16 +16,16 @@ The engine and its tests are in `src/`, scripts to run in `scripts/`, their raw 
 - `racers.ts`: each racer's rules as hooks, with its default choice and everything the rulebook
   says about it (flavor text, card, notes, and passages elsewhere that name it), plus official
   rulings from BoardGameGeek with links.
-- `second-wind.ts`: the Second Wind expansion's 36 racers, from its August 2026 rulebook,
+- `second-wind.ts`: the Second Wind box's 36 racers, from its August 2026 rulebook,
   `rules/second-wind.pdf` (BoardGameGeek's "How_to_play_MASW.pdf", not committed). Each card's
-  comment quotes its notes from pp. 24–27, then gives our reading. The expansion's racers stay out
-  of the base game's datasets and analysis: `NAMES` is the base 36, `SECOND_WIND` the expansion
-  and `ALL` both. The engine's hooks for them only run when one could be in play
-  (`Race.extended`), so `engine.sha` doesn't move. `scripts/second-wind.ts` races lineups of 5
-  from all 72 as the four races of a game with both boxes: Mild Mile, Wild Wilds, Twisty Twirl,
-  Whirly World (`results/second-wind-<mild|wild|twisty|whirly>-5p.parquet`, a row per player, so
-  Switcharoo's and Swap Meet's swaps count). It writes `second-wind.json`, the ratings its next
-  run plays by. It has its own section in `README.md`.
+  comment quotes its notes from pp. 24–27, then gives our reading. Second Wind is analyzed as a
+  game of its own, never mixed with the base game: `NAMES` is the base 36, `SECOND_WIND` the new
+  36 and `ALL` both. `BOXES` in `game.ts` holds each box's racers, its two tracks, its bronze and
+  its ratings (`ratings.json`, `second-wind.json`). Second Wind alone races Twisty, Whirly,
+  Twisty, Whirly (p. 18), and its box holds 55 points of bronze (p. 31). The dataset scripts,
+  `lineup.ts` and `games.ts` take `--box second-wind` and write `results/second-wind-*.parquet`.
+  The engine's hooks for Second Wind only run when one of its racers could be in play
+  (`Race.extended`), so `engine.sha` doesn't move.
 - `twists.ts`: Twisty Twirl's 13 twist cards, quoted with their notes from p. 28, and the state
   they leave in a race (`Race.twists`). The first racer to move onto or over the twist on 14 draws
   one.
@@ -116,13 +116,13 @@ Pitfalls:
 `scripts/charts.ts` follows these, so every chart reads the same way:
 
 - **Color has two jobs, both from the game's art (`art`).** The board's blue and orange-red
-  spaces (`trackColor`) only ever mean the Mild Mile and the Wild Wilds; a chart faceted by track
-  or race colors its marks by track. A signed difference (a gain or loss, one racer against
-  another) runs from the pink to the green of the box's striped shirt, through white, on one
-  diverging square-root scale (`change`), symmetric around 0, so small differences still show.
-  Otherwise marks are ink, or gray for context, like the base racers in the Second Wind
-  scatter. The matchups heatmaps are the exception: they step the same colors into 10 bins, since a continuous
-  legend needs a canvas and jsdom has none.
+  spaces (`trackColor`) only ever mean the Mild Mile and the Wild Wilds. Purple and gold mean
+  Twisty Twirl and Whirly World. A chart faceted by track or race colors its marks by track. A
+  signed difference (a gain or loss, one racer against another) runs from the pink to the green
+  of the box's striped shirt, through white, on one diverging square-root scale (`change`),
+  symmetric around 0, so small differences still show. Otherwise marks are ink, or gray for
+  context. The matchups heatmaps are the exception: they step the same colors into 10 bins, since
+  a continuous legend needs a canvas and jsdom has none.
 - **Marks by what they show.** When the measure is a change from each row's own baseline (an
   alternative against the current choice, a seat's wins against an even share), it's a lollipop
   (`lollipop`: a rule from the baseline and a dot at the value), so near-zero values stay small

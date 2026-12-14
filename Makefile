@@ -2,12 +2,14 @@
 # writes, since make 3.81 has no grouped targets. Data depends on engine.sha, which changes only
 # when the engine's results do, so a change to src/ that doesn't (like how results are written)
 # needs `make -B`.
-SRC := $(filter-out %.test.ts src/setup.ts,$(wildcard src/*.ts)) src/ratings.json
+SRC := $(filter-out %.test.ts src/setup.ts,$(wildcard src/*.ts)) src/ratings.json src/second-wind.json
 ENGINE := engine.sha
 RACES := results/races-wild-6p.parquet
 RESULTS := $(RACES) results/lineup-draft.parquet results/twin-rated.parquet results/choices-third-wheel.parquet \
 	results/games-5p.parquet results/games-3p.parquet results/games-2p-double.parquet results/games-3p-double.parquet \
 	results/draft-5p.parquet results/endgame-5p.parquet results/sensitivity-queue-wild.parquet results/playouts.parquet
+SW_RACES := results/second-wind-races-whirly-6p.parquet
+SW_RESULTS := $(SW_RACES) results/second-wind-lineup-draft.parquet results/second-wind-games-5p.parquet results/second-wind-games-3p.parquet
 
 .PHONY: all test
 all: charts/sensitivity.svg
@@ -39,9 +41,15 @@ results/sensitivity-queue-wild.parquet: scripts/sensitivity.ts $(RACES)
 	node scripts/sensitivity.ts
 results/playouts.parquet: scripts/playouts.ts $(ENGINE)
 	node scripts/playouts.ts
-# engine.sha only covers the base game, so the expansion reruns on any change to src/.
-results/second-wind-whirly-5p.parquet: scripts/second-wind.ts $(SRC) results/races-wild-5p.parquet
-	node scripts/second-wind.ts
+# engine.sha only covers the base game, so Second Wind reruns on any change to src/.
+$(SW_RACES): scripts/races.ts $(SRC)
+	node scripts/races.ts --box second-wind
+results/second-wind-lineup-draft.parquet: scripts/lineup.ts $(SW_RACES)
+	node scripts/lineup.ts --box second-wind
+results/second-wind-games-5p.parquet: scripts/games.ts $(SRC)
+	node scripts/games.ts --box second-wind
+results/second-wind-games-3p.parquet: scripts/games.ts $(SRC)
+	node scripts/games.ts --box second-wind --players 3
 
-charts/sensitivity.svg: scripts/charts.ts scripts/spread.ts $(RESULTS) results/second-wind-whirly-5p.parquet
+charts/sensitivity.svg: scripts/charts.ts scripts/spread.ts $(RESULTS) $(SW_RESULTS)
 	node scripts/charts.ts

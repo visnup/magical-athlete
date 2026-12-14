@@ -1,19 +1,21 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { GOLD, type RaceResult, SILVER } from "./game.ts";
+import { BOXES, type BoxName, GOLD, type RaceResult, SILVER } from "./game.ts";
 
 /** results/, where scripts write their raw data as Parquet. */
 const dir = new URL("../results/", import.meta.url);
 const path = (name: string) => fileURLToPath(new URL(`${name}.parquet`, dir));
 
-/** One row per racer in a race: the raw data most scripts write, numbered by `collect`. */
-export function racerRows(result: RaceResult) {
+/**
+ * One row per racer in a race: the raw data most scripts write, numbered by `collect`. A row is
+ * the racer its player started with in `lineup`, scored by what that player won: Switcharoo trades
+ * players, and the Swap Meet twist card trades racers.
+ */
+export function racerRows(result: RaceResult, lineup: readonly string[] = result.racers.map((r) => r.name)) {
   return result.racers.map((x) => ({
     seat: x.seat,
-    racer: x.name as string,
-    gold: +(result.finishers[0] === x.seat),
-    silver: +(result.finishers[1] === x.seat),
-    bronze: x.bronze,
+    racer: lineup[x.seat],
+    ...won(result, x.seat),
     pos: x.pos,
     trips: x.trips,
     uses: x.uses,
@@ -21,6 +23,16 @@ export function racerRows(result: RaceResult) {
     turns: x.turns,
     stalled: +result.stalled,
   }));
+}
+
+/** What player `player` won in `result`: gold and silver as 0 or 1, and bronze in points. */
+function won(result: RaceResult, player: number) {
+  const mine = result.racers.filter((r) => r.player === player);
+  return {
+    gold: +mine.some((r) => result.finishers[0] === r.seat),
+    silver: +mine.some((r) => result.finishers[1] === r.seat),
+    bronze: mine.reduce((s, r) => s + r.bronze, 0),
+  };
 }
 
 export type RacerRow = ReturnType<typeof racerRows>[number] & { race: number };
@@ -61,11 +73,15 @@ export async function write(name: string, rows: Rows | AsyncIterable<Rows>) {
 /** SQL for results/`name`.parquet, which may be a glob; `filename` adds a column of each row's file. */
 export const parquet = (name: string, filename = false) => `read_parquet('${path(name)}'${filename ? ", filename = true" : ""})`;
 
-/** Race `race` (0–3)'s track in file names: "mild" or "wild". */
-export const trackSlug = (race: number) => ["mild", "wild"][race % 2];
+/** Race `race` (0–3)'s track in file names: "mild", "wild", "twisty" or "whirly". */
+export const trackSlug = (race: number, box: BoxName = "base") => BOXES[box].tracks[race % 2].name.split(" ")[0].toLowerCase();
+
+/** A box's name for a file in results/: `name` itself for the base game, else prefixed with the box. */
+export const boxed = (name: string, box: BoxName = "base") => (box === "base" ? name : `${BOXES[box].slug}-${name}`);
 
 /** SQL for the race dataset `races.ts` writes, for race `race` (0–3)'s track and `players`. */
-export const races = (race: number, players: number | "*" = 5) => parquet(`races-${trackSlug(race)}-${players}p`, players === "*");
+export const races = (race: number, players: number | "*" = 5, box: BoxName = "base") =>
+  parquet(boxed(`races-${trackSlug(race, box)}-${players}p`, box), players === "*");
 
 /** SQL for each racer's points scored as race `race` (0–3) and chance of 1st in `from`, by racer. */
 export const averagesSql = (race: number, from = races(race)) =>

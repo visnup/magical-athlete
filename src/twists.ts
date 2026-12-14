@@ -264,6 +264,8 @@ export class Twists {
     do {
       seat = (seat + 1 + race.d6(q)) % n;
       q = race.racers[seat];
+      // A roll can end the race: Mush rolling as Party Pooper and Doppelgängster.
+      if (!race.onTrack().length) return seat;
       if (seen.has(seat)) {
         while (!race.active(race.racers[seat])) seat = (seat + 1) % n;
         return seat;
