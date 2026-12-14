@@ -13,7 +13,7 @@ const opponentFirst = (me: Racer, qs: Racer[]) => qs.find((o) => o !== me && o.p
  * Warps `qs` to `pos` at once, as Kraken does. None of them stops with each other or with `also`
  * (Fiddly details 2).
  */
-function warpAll(race: Race, qs: Racer[], pos: number, also: Racer[] = []) {
+export function warpAll(race: Race, qs: Racer[], pos: number, also: Racer[] = []) {
   const moved = qs.filter((q) => q.pos !== pos);
   for (const q of moved) {
     const b = race.blocker(q, pos);

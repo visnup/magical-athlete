@@ -49,6 +49,10 @@ configs:
     data_files: second-wind-mild-5p.parquet
   - config_name: second-wind-wild-5p
     data_files: second-wind-wild-5p.parquet
+  - config_name: second-wind-twisty-5p
+    data_files: second-wind-twisty-5p.parquet
+  - config_name: second-wind-whirly-5p
+    data_files: second-wind-whirly-5p.parquet
 ---
 
 # Magical Athlete simulations
@@ -130,9 +134,11 @@ The other files with these columns each race one racer under test, or a rule var
   after the board changed).
 
 `second-wind-<track>-5p` is a million 5-player races drawn from all 72 racers, the base 36 and the
-Second Wind expansion's 36, with the same columns. Each row is a player's: `gold`, `silver` and
-`bronze` are what its player won, which differs from its racer's only when Switcharoo swapped
-control. The expansion's readings of its cards are in `src/second-wind.ts`.
+Second Wind expansion's 36, with the same columns. The four tracks are the four races of a game
+with both boxes, in order: `mild`, `wild`, `twisty` (Twisty Twirl) and `whirly` (Whirly World).
+Each row is a player's. `gold`, `silver` and `bronze` are what its player won. Those differ from
+its racer's only when Switcharoo or the Swap Meet twist card swapped racers. The expansion's
+readings of its cards are in `src/second-wind.ts`, and of its twist cards in `src/twists.ts`.
 
 ## Game rows
 

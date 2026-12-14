@@ -23,11 +23,11 @@
       scores only on main moves, Nemesis moves after the roller, and Magical Athlete's 2, 3 and 5
       hit every tied racer. Overtaker no longer counts finished racers. Le Saboteur reverses
       Blunderdog forward and catches any 3 Show-Off or Mr. Dice Guy rolls.
-- [ ] Second Wind's tracks, Twisty Twirl and Whirly World, with their twist and whirl spaces and
-      the 13 twist cards. The rulebook shows only part of Twisty Twirl and none of Whirly World.
-      This needs a photo of the board.
-- [ ] Re-Runner in whole games: after its first race, it races again for its player as a second
-      racer in every later race.
+- [x] Second Wind's tracks from photos of the boards: Whirly World's six whirls and Twisty Twirl's
+      twist, with all 13 twist cards (`twists.ts`).
+- [ ] Second Wind in whole games. Re-Runner races again for its player as a second racer in every
+      later race. A racer You Tromped on a Time Imp! eliminates races in the next race as an extra
+      racer.
 
 ## Analysis
 

@@ -664,109 +664,135 @@ example, Doppelgängster steals only once a race. Cheatah and its neighbor play 
 as well as it can be played. Nemesis's every roll counts as using its power. Scoocher moves for
 each of those rolls.
 
-Second Wind is a standalone box with two tracks of its own, Twisty Twirl and Whirly World. Its
-tracks add twist cards and whirl spaces. The rulebook shows neither track whole. These races
-therefore run on the base game's Mild Mile and Wild Wilds, with no twists. The rulebook's order
-for a game with both boxes is Mild Mile, Wild Wilds, Twisty Twirl, Whirly World.
+Second Wind is a standalone box with two tracks of its own. Twisty Twirl has a twist on its bend
+at space 14. The first racer to move onto or over it draws one of 13 twist cards and does what it
+says. Whirly World has six whirls, each joining two spaces. A racer who stops on either end warps
+to the other, forward or back. The rulebook shows only part of Twisty Twirl and none of Whirly
+World. Both layouts come from photos of the boards. `src/twists.ts` has each twist card with its
+notes, and our reading where they leave something open.
 
 *From `node scripts/second-wind.ts`*: a million 5-player races per track with lineups drawn from
-all 72 racers. A fair share is 1.00 in race 1 and 1.40 in race 2. Each racer is in about 69,000
-races. Differences under about 0.03 (race 1) or 0.05 (race 2) are noise:
+all 72 racers, as the four races of a game with both boxes. The rulebook's order for that game is
+Mild Mile, Wild Wilds, Twisty Twirl, Whirly World. A fair share is 1.00 in race 1, 1.40 in races
+2 and 3, and 1.80 in race 4. Each racer is in about 69,000 races. Differences under about 0.03
+(race 1), 0.05 (races 2 and 3) or 0.06 (race 4) are noise:
 
-| racer | race 1 | race 2 |
-| --- | --- | --- |
-| Streaker | 3.26 | 3.82 |
-| Understudy | 1.69 | 3.64 |
-| Penguin | 1.60 | 2.90 |
-| Stepdad | 1.88 | 2.48 |
-| Nemesis | 1.61 | 2.68 |
-| Diva | 1.47 | 2.80 |
-| Party Pooper | 1.09 | 3.10 |
-| Tail | 1.25 | 2.47 |
-| Nepo Baby | 1.50 | 2.17 |
-| Overtaker | 1.44 | 2.15 |
-| Mush | 1.19 | 2.29 |
-| Bite Mark | 1.11 | 2.24 |
-| Spoilsport | 1.20 | 2.06 |
-| Kingtripper | 1.05 | 2.03 |
-| Doppelgängster | 1.02 | 2.06 |
-| Switcharoo | 1.01 | 1.96 |
-| Hotel | 0.60 | 2.29 |
-| Hopfrog | 0.94 | 1.92 |
-| Show-Off | 1.09 | 1.75 |
-| Magical Athlete | 1.13 | 1.70 |
-| Gloth | 0.99 | 1.83 |
-| Le Saboteur | 0.89 | 1.91 |
-| Stunner | 0.90 | 1.87 |
-| Mole | 0.87 | 1.70 |
-| Soulmate | 0.80 | 1.75 |
-| The Hose | 0.79 | 1.70 |
-| Kraken | 0.78 | 1.69 |
-| Mr. Dice Guy | 0.68 | 1.75 |
-| Blunderdog | 0.83 | 1.49 |
-| Hog Knight | 0.78 | 1.43 |
-| Null | 0.65 | 1.46 |
-| Critic | 0.52 | 1.39 |
-| Icarus | 0.75 | 1.11 |
-| Re-Runner | 0.40 | 1.22 |
-| Speed Demon | 0.34 | 1.21 |
-| Cheatah | 0.42 | 0.90 |
+| racer | race 1 | race 2 | race 3 | race 4 |
+| --- | --- | --- | --- | --- |
+| Streaker | 3.27 | 3.83 | 3.39 | 3.28 |
+| Understudy | 1.68 | 3.62 | 2.05 | 2.46 |
+| Nemesis | 1.63 | 2.68 | 2.07 | 2.59 |
+| Penguin | 1.62 | 2.90 | 1.99 | 2.43 |
+| Stepdad | 1.88 | 2.48 | 2.03 | 2.06 |
+| Tail | 1.27 | 2.49 | 1.90 | 2.72 |
+| Diva | 1.47 | 2.80 | 1.93 | 2.00 |
+| Party Pooper | 1.12 | 3.10 | 1.77 | 1.97 |
+| Overtaker | 1.45 | 2.15 | 1.83 | 2.32 |
+| Bite Mark | 1.11 | 2.25 | 2.11 | 2.06 |
+| Nepo Baby | 1.52 | 2.16 | 1.50 | 2.29 |
+| Mush | 1.20 | 2.28 | 1.66 | 1.96 |
+| Kingtripper | 1.05 | 2.04 | 1.73 | 1.99 |
+| Spoilsport | 1.20 | 2.04 | 1.57 | 1.85 |
+| Doppelgängster | 1.01 | 2.06 | 1.56 | 1.93 |
+| Magical Athlete | 1.14 | 1.72 | 1.52 | 1.87 |
+| Switcharoo | 1.01 | 1.98 | 1.53 | 1.73 |
+| Show-Off | 1.11 | 1.75 | 1.46 | 1.84 |
+| Hopfrog | 0.95 | 1.92 | 1.46 | 1.65 |
+| Le Saboteur | 0.91 | 1.90 | 1.43 | 1.64 |
+| Mole | 0.87 | 1.71 | 1.37 | 1.76 |
+| Stunner | 0.90 | 1.88 | 1.44 | 1.49 |
+| Gloth | 1.00 | 1.84 | 1.23 | 1.50 |
+| The Hose | 0.80 | 1.71 | 1.35 | 1.56 |
+| Kraken | 0.79 | 1.69 | 1.29 | 1.52 |
+| Hotel | 0.61 | 2.28 | 1.18 | 1.19 |
+| Mr. Dice Guy | 0.68 | 1.75 | 1.17 | 1.53 |
+| Soulmate | 0.80 | 1.74 | 1.25 | 1.31 |
+| Hog Knight | 0.78 | 1.44 | 1.26 | 1.56 |
+| Null | 0.65 | 1.46 | 1.15 | 1.27 |
+| Blunderdog | 0.84 | 1.49 | 1.19 | 0.96 |
+| Critic | 0.52 | 1.39 | 1.02 | 1.25 |
+| Icarus | 0.75 | 1.11 | 0.93 | 1.22 |
+| Re-Runner | 0.41 | 1.23 | 0.95 | 0.98 |
+| Cheatah | 0.43 | 0.90 | 0.93 | 0.88 |
+| Speed Demon | 0.34 | 1.19 | 0.85 | 0.67 |
 
 ![Each racer's points in race 1 against race 2 among all 72, with the Second Wind racers filled](charts/second-wind.svg)
 
+![Each racer's points in race 3 against race 4 among all 72, with the Second Wind racers filled](charts/second-wind-tracks.svg)
+
 **Streaker is the expansion's Scoocher.** A point for every main move that passes anyone adds up
-to about 3 bronze a race, on either track. That makes it the best racer in race 1 of all 72, ahead of
-Sisyphus and Lovable Loser. In race 2 it's third, behind Scoocher and Dicemonger. It rarely wins (6%). It
+to about 3 bronze a race, on every track. That makes it the best racer of all 72 in race 1, ahead
+of Sisyphus and Lovable Loser. In race 2 it's third, behind Scoocher and Dicemonger. In races 3
+and 4 it's level with Sisyphus, and in race 4 with Scoocher too. It rarely wins (6% to 10%). It
 doesn't need to.
+
+**The new tracks have no star farm.** Scoocher scores about twice a fair share on the Mild Mile
+(2.14), the Twisty Twirl (2.92) and Whirly World (3.27, 1.8 times). On the Wild Wilds it scores
+4.6 times a fair share (6.51), riding the arrows around the star on 13. Whirls send racers back as
+often as forward. No star waits inside their loops.
+
+**Twisty Twirl eliminates.** About 17% of racers there are eliminated, against about 5.5% on the
+other tracks. No Running by the Scrying Pool, the W.E.R.E.M.O.U.T.H. and the Time Imp do it. Bite
+Mark rides that: as the W.E.R.E.M.O.U.T.H., it moves after every turn and eliminates whoever it
+passes. Bite Mark scores 2.11 in race 3, 1.5 times a fair share. It wins 33% of races there.
+Only Scoocher, Romantic and Legs win more often.
 
 **Penguin and Nemesis win the most of the new racers.** Every racer that passes Penguin trips it.
 A tripped Penguin doubles its roll instead of skipping its move. The pack keeps launching it: gold
 in 40% of races on the Mild Mile and 44% on the Wild Wilds. Nemesis rolls along with everyone else
-and moves whenever it matches, about once a round. Nemesis's gold rates are 38% and 34%. Only
-Scoocher, Romantic and Heckler win as often.
+and moves whenever it matches, about once a round. Nemesis's gold rates are 39% and 34%. On the
+Mild Mile only Scoocher and Romantic win more often than either. Both win 31% to 34% on the new
+tracks.
 
 **Understudy is as good as what it copies.** Before the race, it takes the power of the
 best-rated opponent in its race.
 
 **Some cards depend on the game around them.** Re-Runner's power does nothing inside a race: it's a
-powerless racer (0.40). Its value is racing again in every later race. Speed Demon gets +1 per
+powerless racer (0.41). Its value is racing again in every later race. Speed Demon gets +1 per
 point its player has. These races start everyone at 0. Speed Demon is understated here for that
 reason. Hotel charges a point to anyone who stops on it. With nobody holding points in race 1, it
-trips them instead (0.60 against 2.30 in race 2, mostly from stars). Icarus is eliminated in 61%
-of races (+3 to every move, but a 6 knocks it out).
+trips them instead (0.61 against 2.28 in race 2, mostly from stars). Icarus is eliminated in about
+60% of races (+3 to every move, but a 6 knocks it out). Twin has no earlier winner to copy in race
+1. It races there as a powerless racer (0.41). Blunderdog drops to about half a fair share on Whirly
+World (0.96), its worst track.
 
-**Cheatah is the weakest.** Its guessing game pays about 3.24 spaces a turn. That's a little less
-than an ordinary roll. Cheatah plays like a racer with no power.
+**Cheatah and Speed Demon are the weakest.** Cheatah's guessing game pays about 3.24 spaces a turn.
+That's a little less than an ordinary roll. Cheatah plays like a racer with no power.
 
 **Who's good with whom, all 72.** As in "Who's good with whom", each cell is the row racer's points
 minus the column racer's when both are in the same race. Here the races are of 5. A pair meets in
-about 3,900 races. Differences under about 0.1 on the Mild Mile and 0.2 on the Wild Wilds are
+about 3,900 races. Differences under about 0.1 on the Mild Mile and 0.2 on the other tracks are
 noise. The labeled cells are the furthest from what the two racers' overall strength predicts:
 
 - **Party Pooper saves Icarus.** All sixes get rerolled. Icarus therefore never rolls the 6 that
-  eliminates it. Icarus beats Party Pooper by 1.35 on the Mild Mile. Icarus still trails most
-  racers.
+  eliminates it. Icarus beats Party Pooper by 1.33 on the Mild Mile and 1.52 on Whirly World.
+  Icarus still trails most racers.
 - **Null shuts down the runaways.** Racers ahead of Null have no powers. Scoocher and Streaker are
-  usually ahead. Scoocher beats Null by only 0.62 on the Mild Mile and 1.94 on the Wild Wilds.
-  Streaker beats Null by 0.69. Those are a fraction of their usual margins.
+  usually ahead. Scoocher beats Null by only 0.57 on the Mild Mile and 1.92 on the Wild Wilds.
+  Streaker beats Null by 0.68 to 0.73. Those are a fraction of their usual margins.
 - **Copying the best is as good as being it.** Understudy takes the strongest opponent's power.
-  Against Streaker it's Streaker (−0.04 for Understudy). Against Scoocher on the Wild Wilds it's
-  Scoocher (+0.07). Doppelgängster steals Scoocher's wins. Doppelgängster runs about even with
-  Scoocher on the Mild Mile (+0.02).
+  Against Streaker on the Mild Mile it's Streaker (−0.04 for Understudy). Against Scoocher on the
+  Wild Wilds it's Scoocher (−0.04). Doppelgängster steals Scoocher's wins. Doppelgängster runs
+  about even with Scoocher on the Mild Mile (+0.02) and beats it on Whirly World (+0.50).
 - **Nepo Baby is a target.** It starts 12 spaces up. That's right where Flip Flop wants to swap
-  and Hypnotist and Kraken want to pull from. Flip Flop beats it by 1.66.
+  and Hypnotist and Kraken want to pull from. Flip Flop beats it by 1.5 to 2.4.
 - **New food for old feeders.** Stunner makes its neighbors roll 1s. Inchworm therefore beats it
-  by 4.88 on the Wild Wilds. Nemesis rolls with every main move. Each of those rolls is a power.
-  Scoocher therefore beats Nemesis by 6.59.
+  by 4.90 on the Wild Wilds. Nemesis rolls with every main move. Each of those rolls is a power.
+  Scoocher therefore beats Nemesis by 6.50 on the Wild Wilds.
 
 ![Matchups among all 72 racers on the Mild Mile](charts/second-wind-matchups-race1.svg)
 
 ![Matchups among all 72 racers on the Wild Wilds](charts/second-wind-matchups-race2.svg)
 
+![Matchups among all 72 racers on the Twisty Twirl](charts/second-wind-matchups-race3.svg)
+
+![Matchups among all 72 racers on Whirly World](charts/second-wind-matchups-race4.svg)
+
 **The base racers shift a little.** Scoocher drops from 2.37 to 2.14 in race 1 and from 7.66 to
-6.53 in race 2. Suckerfish, Twin and Copycat fall too. They feed on the strongest base racers,
-probably Scoocher above all. Those racers now turn up half as often. Legs, Alchemist, Inchworm and
-Magician gain 0.1 to 0.35 on both tracks.
+6.51 in race 2. Suckerfish, Twin and Copycat fall too. They feed on the strongest base racers, probably
+Scoocher above all. Those racers now turn up half as often. Legs, Alchemist, Inchworm and Magician
+gain 0.1 to 0.35 on both tracks.
+
 
 ![Each base racer's points with Second Wind racers in the field, against base racers only](charts/second-wind-shift.svg)
 

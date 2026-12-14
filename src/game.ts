@@ -1,4 +1,6 @@
 import { landing, type Powers, RACERS, rolled } from "./racers.ts";
+import { type Twist, Twists } from "./twists.ts";
+export { TWISTS, type Twist } from "./twists.ts";
 import RATINGS from "./ratings.json" with { type: "json" };
 
 export const NAMES = [
@@ -22,7 +24,13 @@ export const SECOND_WIND = [
 export const ALL = [...NAMES, ...SECOND_WIND];
 export type Name = (typeof NAMES)[number] | (typeof SECOND_WIND)[number];
 
-export type Space = { arrow?: number; trip?: boolean; star?: boolean };
+export type Space = {
+  arrow?: number;
+  trip?: boolean;
+  star?: boolean;
+  /** The space at the whirl's other end (Whirly World). */
+  whirl?: number;
+};
 export type Track = {
   name: string;
   /** Spaces are 0 (Start) to length - 1; reaching `length` crosses the finish line. */
@@ -31,6 +39,8 @@ export type Track = {
   corner1: number;
   corner2: number;
   spaces: Record<number, Space>;
+  /** The twist space (Twisty Twirl). */
+  twist?: number;
 };
 
 export const MILD_MILE: Track = { name: "Mild Mile", length: 30, corner1: 12, corner2: 15, spaces: {} };
@@ -53,6 +63,21 @@ export const WILD_WILDS: Track = {
     24: { arrow: -2 },
     26: { trip: true },
   },
+};
+
+/** From a photo of the board: the rulebook shows only part of it. The twist is the bend at 14. */
+export const TWISTY_TWIRL: Track = { name: "Twisty Twirl", length: 30, corner1: 12, corner2: 15, twist: 14, spaces: {} };
+
+const whirls = (pairs: [number, number][]): Record<number, Space> =>
+  Object.fromEntries(pairs.flatMap(([a, b]) => [[a, { whirl: b }], [b, { whirl: a }]]));
+
+/** From a photo of the board: the rulebook doesn't show it. Each whirl joins two spaces. */
+export const WHIRLY_WORLD: Track = {
+  name: "Whirly World",
+  length: 30,
+  corner1: 12,
+  corner2: 15,
+  spaces: whirls([[4, 6], [8, 12], [11, 15], [17, 22], [20, 23], [24, 28]]),
 };
 
 /** Gold and silver chip values, by race. */
@@ -102,7 +127,7 @@ export type Policy = {
 export const defaultPolicy: Policy = {
   // From `lineup.ts --write`: points per race on this track at this many racers, or draft value.
   rating: (name, race) =>
-    (race && (RATINGS.races as Record<string, Record<number, Record<Name, number>>>)[race.track.name][race.racers.length]?.[name]) ?? RATINGS.draft[name],
+    (race && (RATINGS.races as Record<string, Record<number, Record<Name, number>>>)[race.track.name]?.[race.racers.length]?.[name]) ?? RATINGS.draft[name],
   reroll(race, r, roll) {
     if (race.has(r, "Alchemist") && roll <= 2) return false;
     if (race.has(r, "Sisyphus") && roll === 6) return true;
@@ -181,6 +206,8 @@ export type RaceOptions = {
   rules?: Partial<Rules>;
   /** Snapshot each turn so choices can be decided by `Race.playout`. */
   playouts?: boolean;
+  /** Twist cards to draw first, in order, before random ones. */
+  twists?: Twist[];
 };
 
 /** Readings of rules that are still unsettled, for `sensitivity.ts`. */
@@ -250,6 +277,10 @@ export class Race {
   backward = false;
   /** Whether this main move is a tripped Penguin's. */
   recovering = false;
+  /** Twist cards in play, on a track with a twist. */
+  twists: Twists | null;
+  /** The racer a whirl just warped, and from where, so the other end doesn't send it back. */
+  whirled: [Racer, number] | null = null;
   /** For `playout`: the race as this turn started, and the dice and choices since. */
   playouts: boolean;
   snapshot: Race | null = null;
@@ -277,6 +308,7 @@ export class Race {
     this.current = this.racers[o.first ?? 0];
     const sw = new Set<Name>(SECOND_WIND);
     this.extended = [...o.racers, ...this.deck].some((n) => sw.has(n));
+    this.twists = this.track.twist === undefined ? null : new Twists(this.track, o.twists);
   }
 
   draw() {
@@ -288,11 +320,13 @@ export class Race {
 
   /** A die roll, by `r` if it's someone's: Stunner makes it a 1, and Party Pooper rerolls sixes. */
   d6(r?: Racer) {
-    let roll = this.draw();
+    const fixed = r && this.twists?.fixed?.get(r.seat);
+    let roll = fixed ?? this.draw();
     if (!this.extended) return roll;
     if (r && this.all().some(([o, , h]) => h.stuns?.(this, o, r))) return 1;
-    for (let p; roll === 6 && (p = this.all().find(([o, , h]) => h.rerollsSixes && this.active(o)));) {
-      roll = this.draw();
+    // A fixed 6 rerolls to 6 again, a loop completed once.
+    for (let p, again = true; again && roll === 6 && (p = this.all().find(([o, , h]) => h.rerollsSixes && this.active(o))); again = fixed === undefined) {
+      roll = fixed ?? this.draw();
       const [o, q] = p;
       this.use(o, q, () => this.move(o, 1));
     }
@@ -323,6 +357,7 @@ export class Race {
     c.deck = [...this.deck];
     c.bank = [...this.bank];
     c.afterMain = [];
+    c.twists = this.twists?.clone() ?? null;
     c.seen = new Set();
     c.depth = 0;
     c.hooks = new Map();
@@ -581,6 +616,8 @@ export class Race {
   moveTogether(moves: [Racer, number][], main = false) {
     const n = this.track.length;
     const landed: { r: Racer; passed: Racer[]; riders: [Racer, Name][]; b?: Hook; path?: [Name, Powers]; skipped: number }[] = [];
+    const twist = this.track.twist!;
+    let twisted: Racer | undefined;
     for (const [r, dist] of moves) {
       if (!this.active(r) || dist === 0) continue;
       const from = r.pos;
@@ -601,15 +638,20 @@ export class Race {
       );
       const riders = this.all().filter(([o, p, h]) => h.rides && o !== r && o.pos === from && this.choose(o, p, Math.min(to, n), r));
       this.say(`${r.name} moves ${from} → ${Math.min(to, n)}`);
+      if (this.twists && !this.twists.triggered && !twisted && from < twist && to >= twist) twisted = r;
       if (to >= n) this.finish(r);
       else for (const q of [r, ...riders.map(([s]) => s)]) q.pos = to;
       landed.push({ r, passed, riders, b, path, skipped });
     }
     const together = landed.flatMap(({ r, riders }) => [r, ...riders.map(([s]) => s)]);
     for (const { r, passed, riders, b, path, skipped } of landed) {
+      // A twist is a track power, so it resolves before the racer arrives. One that moves the racer
+      // (The Conveyor Belt, Mirror World) has it arrive there instead.
+      const at = r.pos;
+      if (r === twisted) this.twists!.draw(this, r);
       // Riders arrive with the racer they ride, which resolves first.
       if (r.place !== null) for (const [s, p] of riders) this.use(s, p, () => this.finish(s));
-      else {
+      else if (r.pos === at) {
         this.arrive(r, passed, together, main);
         for (const [s, p] of riders) this.use(s, p, () => this.arrive(s, passed, together));
       }
@@ -625,6 +667,17 @@ export class Race {
     if (space?.star) this.bronze(r, 1);
     if (space?.trip) this.trip(r);
     if (space?.arrow) this.once(`${r.seat}:arrow`, () => this.move(r, space.arrow!));
+    // A whirl's warp is a stop at its other end, but not back through the same whirl.
+    const [w, from] = this.whirled ?? [];
+    this.whirled = null;
+    if (space?.whirl !== undefined && !(w === r && from === space.whirl)) {
+      this.once(`${r.seat}:whirl`, () => {
+        this.whirled = [r, at];
+        this.warp(r, space.whirl!);
+        this.whirled = null;
+      });
+    }
+    this.twists?.arrive(this, r, at);
     this.resolve((o, h) => [h.onArrive?.(this, o, r, at, together), h.onPass?.(this, o, r, passed, main)]);
   }
 
@@ -754,9 +807,12 @@ export class Race {
         used.push([o, p]);
       }
     }
+    dist += this.twists?.boost ?? 0;
     for (const [o, p] of used) this.use(o, p);
     if (!this.active(r)) return;
-    this.move(r, back ? -Math.max(0, dist) : this.rules.backwards ? dist : Math.max(0, dist), true);
+    const d = back ? -Math.max(0, dist) : this.rules.backwards ? dist : Math.max(0, dist);
+    if (this.twists?.scrying && Math.abs(d) >= 6) return this.eliminate(r);
+    this.move(r, d, true);
   }
 
   run(): RaceResult {
@@ -802,12 +858,14 @@ export class Race {
         }
         boards.set(board, this.rolls);
         this.turn(r!);
-        seat = (r!.seat + 1) % n;
+        this.twists?.afterTurn(this);
+        seat = this.twists?.wands ? this.twists.next(this, r!) : (r!.seat + 1) % n;
       }
     } catch (e) {
       if (!(e instanceof RaceOver)) throw e;
     }
     if (this.extended) for (const [o, , h] of this.all()) h.endRace?.(this, o);
+    this.twists?.end(this);
     return {
       racers: this.racers,
       finishers: this.finishers.map((r) => r.seat),

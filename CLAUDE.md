@@ -18,15 +18,17 @@ The engine and its tests are in `src/`, scripts to run in `scripts/`, their raw 
   rulings from BoardGameGeek with links.
 - `second-wind.ts`: the Second Wind expansion's 36 racers, from its August 2026 rulebook,
   `rules/second-wind.pdf` (BoardGameGeek's "How_to_play_MASW.pdf", not committed). Each card's
-  comment quotes its notes from pp. 24–27, then gives our reading. Second Wind is a standalone box
-  with two tracks of its own (Twisty Twirl and Whirly World) and 13 twist cards. The rulebook
-  doesn't show either track whole, so the simulator races the expansion's racers on the base
-  game's tracks, without twists. They stay out of the base game's datasets and analysis: `NAMES` is
-  the base 36, `SECOND_WIND` the expansion and `ALL` both. The engine's hooks for them only run when one
-  could be in play (`Race.extended`), so `engine.sha` doesn't move. `scripts/second-wind.ts`
-  races lineups of 5 from all 72 (`results/second-wind-<mild|wild>-5p.parquet`, a row per
-  player, so Switcharoo's swaps count) and writes `second-wind.json`, the ratings its next run
-  plays by. It has its own section in `README.md`.
+  comment quotes its notes from pp. 24–27, then gives our reading. The expansion's racers stay out
+  of the base game's datasets and analysis: `NAMES` is the base 36, `SECOND_WIND` the expansion
+  and `ALL` both. The engine's hooks for them only run when one could be in play
+  (`Race.extended`), so `engine.sha` doesn't move. `scripts/second-wind.ts` races lineups of 5
+  from all 72 as the four races of a game with both boxes: Mild Mile, Wild Wilds, Twisty Twirl,
+  Whirly World (`results/second-wind-<mild|wild|twisty|whirly>-5p.parquet`, a row per player, so
+  Switcharoo's and Swap Meet's swaps count). It writes `second-wind.json`, the ratings its next
+  run plays by. It has its own section in `README.md`.
+- `twists.ts`: Twisty Twirl's 13 twist cards, quoted with their notes from p. 28, and the state
+  they leave in a race (`Race.twists`). The first racer to move onto or over the twist on 14 draws
+  one.
 - `game.ts`: the engine, which calls those hooks. `Race` runs one race, `playGame` drafts and
   runs four.
 - `sim.ts`: quick Monte Carlo. `node scripts/sim.ts --n 100000 --players 5` prints per-racer
@@ -82,8 +84,9 @@ The engine and its tests are in `src/`, scripts to run in `scripts/`, their raw 
   exported function of a module that does nothing at the top level, so scripts guard their main
   code with `if (import.meta.main)`. `tables.ts` runs races of random lineups.
 - `node --test` runs `game.test.ts`, which includes the rulebook's Romantic/Scoocher/Banana
-  example, `racers.test.ts` and `second-wind.test.ts`, one test per card named for its text, plus the rulebook's notes, and
-  `terms.test.ts`, the terms, fiddly details and track spaces on p. 23.
+  example. It runs `racers.test.ts` and `second-wind.test.ts`, one test per card named for its
+  text, plus the rulebook's notes. It runs `terms.test.ts`, the terms, fiddly details and track
+  spaces on p. 23. And it runs `twists.test.ts`, Second Wind's whirls, twist and twist cards.
 - `TODO.md` is the plan: checking the model first, then the analysis.
 - `README.md` is what the simulator has shown so far.
 
@@ -180,8 +183,10 @@ a login.
 
 ## Not in the rulebook
 
-- **Wild Wilds layout.** `WILD_WILDS` is read from a photo of the board. Games alternate Mild,
-  Wild, Mild, Wild, and `sim.ts --race k` races on race k's track.
+- **Wild Wilds layout.** `WILD_WILDS` is read from a photo of the board. So are Second Wind's
+  `TWISTY_TWIRL` (its twist is the bend at 14) and `WHIRLY_WORLD` (whirls join 4–6, 8–12, 11–15,
+  17–22, 20–23 and 24–28). The rulebook shows only part of the first and none of the second.
+  Games alternate Mild, Wild, Mild, Wild, and `sim.ts --race k` races on race k's track.
 - **Chip values.** Gold 3/4/4/5 and silver 2/3/3/4 by race, from the physical chips.
 - **Mild Mile geometry.** Start is space 0, 29 is the last space, and 30 is across the finish.
   Blimp's second corner is space 15, where the track turns the second time (not 12, which would
@@ -203,6 +208,11 @@ a login.
   and Sisyphus's lost chips go back. Without the cap, Scoocher and Suckerfish riding each other
   around the Wild Wilds' 12–16 cycle (16's arrow goes back to 12) farm the star on 13 for about
   21 bronze per race. Game-breaking pairs like that one stay as the rules make them, not tuned.
+- A whirl warps a racer to its other end, which counts as stopping there (p. 22), but that end's
+  whirl doesn't send it straight back. A whirl's warp otherwise follows the infinite-loop rule.
+  Whirly World has no near-infinite cycle: its whirls cut about as many loops as the Mild Mile.
+  Twisty Twirl's Bonkbug card does: two Scoochers (one an Understudy or Copycat) answer each
+  other's steps and bounce back 5 from the last two spaces, thousands of times a race.
 - Skipper "steals" a correct Genius's extra turn: the Genius doesn't get it afterwards.
 - Duelist duels everyone it shares the Start with before the first turn, since it "just needs to
   be sharing a space."

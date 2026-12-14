@@ -95,14 +95,20 @@ export function landing(race: Race, to: number, star = 3) {
     const space = race.track.spaces[at];
     if (space?.star) bonus += star;
     if (space?.trip) bonus -= 3.5;
+    if (space?.whirl !== undefined) {
+      at = space.whirl;
+      break;
+    }
     if (!space?.arrow) break;
     at = Math.max(0, at + space.arrow);
   }
   return at >= n ? n + 10 : at + bonus;
 }
 
-/** Where an arrow chain from `to` stops. */
+/** Where an arrow chain or a whirl from `to` stops. */
 export function settle(race: Race, to: number) {
+  const whirl = race.track.spaces[to]?.whirl;
+  if (whirl !== undefined) return whirl;
   for (let i = 0; i < 3 && to < race.track.length && race.track.spaces[to]?.arrow; i++) to = Math.max(0, to + race.track.spaces[to]!.arrow!);
   return to;
 }

@@ -99,7 +99,7 @@ const unclutter = <T extends Plot.MarkOptions>(options: T, { gap = 11, em = 6 } 
         for (let moved = true; moved; ) {
           moved = false;
           for (const j of placed) {
-            if (Math.abs(xs[i] - xs[j]) < (width(i) + width(j)) / 2 && Math.abs(ys[i] - ys[j]) < gap) (ys[i] = ys[j] + gap), (moved = true);
+            if (Math.abs(xs[i] - xs[j]) < (width(i) + width(j)) / 2 && Math.abs(ys[i] - ys[j]) < gap && ys[j] + gap > ys[i]) (ys[i] = ys[j] + gap), (moved = true);
           }
         }
         placed.push(i);
@@ -195,7 +195,7 @@ async function matchupChart(name: string, from: string, race: number, options: P
       Plot.cell(matchups, { x: "opponent", y: "racer", fill: "diff", inset: 1, sort: { x: "fill", y: "-fill", reduce: "mean" } }),
       Plot.text(extremes, { x: "opponent", y: "racer", text: (r) => plus(r.diff, Math.abs(r.diff) < 10 ? 1 : 0), fill: (r) => (Math.abs(r.diff) > limit / 2 ? art.paper : "currentColor"), fontSize: 7 }),
     ],
-  }, `${tracks[race]}: row racer's points minus the column opponent's per race`);
+  }, `${[...tracks, "Twisty Twirl", "Whirly World"][race]}: row racer's points minus the column opponent's per race`);
 }
 for (const race of [0, 1]) await matchupChart(`matchups-race${race + 1}`, races(race, 6), race);
 
@@ -352,32 +352,36 @@ save("seats", {
   ],
 });
 
-// Second Wind: every racer's points on each track in races drawn from all 72, the expansion's in ink
-// and the standouts named.
+// Second Wind: every racer's points on each track in races drawn from all 72, as the four races of a
+// game with both boxes, the expansion's in ink and the standouts named.
 const sw = `(${SECOND_WIND.map((n) => `'${n.replaceAll("'", "''")}'`).join(", ")})`;
-const mixed = (race: number) => parquet(`second-wind-${trackSlug(race)}-5p`);
+const mixed = (race: number) => parquet(`second-wind-${["mild", "wild", "twisty", "whirly"][race]}-5p`);
 const expansion = await query(`
-  select racer, racer in ${sw} new, m.points mild, w.points wild
-  from (${averagesSql(0, mixed(0))}) m join (${averagesSql(1, mixed(1))}) w using (racer)`);
+  select racer, racer in ${sw} new, m.points mild, w.points wild, t.points twisty, h.points whirly
+  from (${averagesSql(0, mixed(0))}) m join (${averagesSql(1, mixed(1))}) w using (racer)
+  join (${averagesSql(2, mixed(2))}) t using (racer) join (${averagesSql(3, mixed(3))}) h using (racer)`);
+const scatter = (name: string, x: string, y: string, labels: [string, string], fair: [number, number]) =>
+  save(name, {
+    inset: 10,
+    marginRight: 50,
+    x: { label: labels[0], grid: true },
+    y: { label: labels[1], grid: true },
+    marks: [
+      Plot.ruleX([fair[0]], dashed),
+      Plot.ruleY([fair[1]], dashed),
+      Plot.dot(expansion.filter((r) => !r.new), { x, y, stroke: noise, r: 3 }),
+      Plot.dot(expansion.filter((r) => r.new), { x, y, fill: "currentColor", r: 3 }),
+      Plot.text(expansion.filter((r) => standouts.includes(r.racer)), unclutter({
+        x, y, text: "racer", textAnchor: "start", dx: 6, fill: (r: Row) => (r.new ? "currentColor" : noise), stroke: art.paper, fontSize: 8,
+      }, { gap: 9, em: 5 })),
+      Plot.text(["filled: Second Wind; dashed: a fair share"], { frameAnchor: "bottom-right", textAnchor: "end", dx: -4, dy: -4, fill: noise }),
+    ],
+  });
 const standouts = ["Streaker", "Understudy", "Penguin", "Nemesis", "Stepdad", "Party Pooper", "Hotel", "Icarus", "Re-Runner", "Speed Demon", "Cheatah", "Scoocher", "Sisyphus", "Lovable Loser", "Dicemonger"];
-save("second-wind", {
-  inset: 10,
-  marginRight: 50,
-  x: { label: "race 1 points, Mild Mile", grid: true },
-  y: { label: "race 2 points, Wild Wilds", grid: true },
-  marks: [
-    Plot.ruleX([1], dashed),
-    Plot.ruleY([1.4], dashed),
-    Plot.dot(expansion.filter((r) => !r.new), { x: "mild", y: "wild", stroke: noise, r: 3 }),
-    Plot.dot(expansion.filter((r) => r.new), { x: "mild", y: "wild", fill: "currentColor", r: 3 }),
-    Plot.text(expansion.filter((r) => standouts.includes(r.racer)), unclutter({
-      x: "mild", y: "wild", text: "racer", textAnchor: "start", dx: 6, fill: (r: Row) => (r.new ? "currentColor" : noise), stroke: art.paper, fontSize: 8,
-    }, { gap: 9, em: 5 })),
-    Plot.text(["filled: Second Wind; dashed: a fair share"], { frameAnchor: "bottom-right", textAnchor: "end", dx: -4, dy: -4, fill: noise }),
-  ],
-});
+scatter("second-wind", "mild", "wild", ["race 1 points, Mild Mile", "race 2 points, Wild Wilds"], [1, 1.4]);
+scatter("second-wind-tracks", "twisty", "whirly", ["race 3 points, Twisty Twirl", "race 4 points, Whirly World"], [1.4, 1.8]);
 
-for (const race of [0, 1]) await matchupChart(`second-wind-matchups-race${race + 1}`, mixed(race), race, { width: 1200 });
+for (const race of [0, 1, 2, 3]) await matchupChart(`second-wind-matchups-race${race + 1}`, mixed(race), race, { width: 1200 });
 
 // Second Wind: each base racer's points in races drawn from all 72, against base racers only.
 const shift = await query(`

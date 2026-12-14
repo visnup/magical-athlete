@@ -1,29 +1,31 @@
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { ALL, GOLD, MILD_MILE, mulberry32, type Name, Race, SECOND_WIND, shuffle, SILVER, WILD_WILDS } from "../src/game.ts";
+import { ALL, GOLD, MILD_MILE, mulberry32, type Name, Race, SECOND_WIND, shuffle, SILVER, TWISTY_TWIRL, WHIRLY_WORLD, WILD_WILDS } from "../src/game.ts";
 import { collect } from "../src/parallel.ts";
-import { averagesSql, parquet, query, racerRows, trackSlug, write } from "../src/results.ts";
+import { averagesSql, parquet, query, racerRows, write } from "../src/results.ts";
 import PREVIOUS from "../src/second-wind.json" with { type: "json" };
 import { winners } from "../src/tables.ts";
 
-const tracks = [MILD_MILE, WILD_WILDS];
+// A game with both boxes races on each track once, in this order (Second Wind rulebook, p. 19).
+const tracks = [MILD_MILE, WILD_WILDS, TWISTY_TWIRL, WHIRLY_WORLD];
+const slugs = ["mild", "wild", "twisty", "whirly"];
 type Ratings = Record<"points" | "first", Record<string, Record<string, number>>>;
 
 /**
- * Races of 5 drawn from all 72 racers, base and Second Wind, a row per player: a Switcharoo's
+ * Races of 5 drawn from all 72 racers, base and Second Wind, as race `track` (0–3) of a game with
+ * both boxes, a row per player: a Switcharoo's
  * player scores whatever racer it ends up controlling. Racers that pick racers go by `ratings`,
  * the previous run's points and chances of 1st in this dataset.
  */
 export function task(track: number, ratings: Ratings, seed: number, n: number) {
   const rng = mulberry32(seed);
   const t = tracks[track];
-  const points = ratings.points[t.name];
-  const first = ratings.first[t.name];
+  const points = ratings.points[t.name] ?? ratings.points[MILD_MILE.name];
+  const first = ratings.first[t.name] ?? ratings.first[MILD_MILE.name];
   return Array.from({ length: n }, () => {
     const lineup = shuffle([...ALL], rng).slice(0, 5);
-    // Twin's earlier winners, for either race on this track (0 or 2 earlier on the Mild Mile, 1 or 3 on the Wild Wilds).
-    const k = track + 2 * Math.floor(rng() * 2);
-    const earlier = [0, 1, 2].slice(0, k).map((i) => ratings.first[tracks[i % 2].name]);
+    // Twin's earlier winners, one from each track before this one.
+    const earlier = tracks.slice(0, track).map((u) => ratings.first[u.name] ?? first);
     const result = new Race({
       racers: lineup,
       track: t,
@@ -49,9 +51,9 @@ export function task(track: number, ratings: Ratings, seed: number, n: number) {
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "1000000" } } });
-  const sets = [0, 1].map((race) => `second-wind-${trackSlug(race)}-5p`);
+  const sets = slugs.map((s) => `second-wind-${s}-5p`);
   for (const [i, set] of sets.entries()) await write(set, await collect(import.meta.url, "task", [i, PREVIOUS], Number(args.n)));
-  const rows = await Promise.all([0, 1].map((race) => query(averagesSql(race, parquet(sets[race])))));
+  const rows = await Promise.all(sets.map((set, race) => query(averagesSql(race, parquet(set)))));
   const next: Ratings = { points: {}, first: {} };
   tracks.forEach((t, i) => {
     next.points[t.name] = Object.fromEntries(rows[i].map((r) => [r.racer, +r.points.toFixed(3)]));
@@ -61,13 +63,15 @@ if (import.meta.main) {
 
   const base = await Promise.all([0, 1].map((race) => query(averagesSql(race))));
   const sw = new Set<string>(SECOND_WIND);
-  const all = rows[0].map((r) => ({ racer: r.racer as Name, mild: r.points, wild: rows[1].find((w) => w.racer === r.racer)!.points }));
-  all.sort((a, b) => b.mild + b.wild - a.mild - a.wild);
-  console.log(`Races of 5 from all ${ALL.length} racers; a fair share is ${((GOLD[0] + SILVER[0]) / 5).toFixed(2)} in race 1 and ${((GOLD[1] + SILVER[1]) / 5).toFixed(2)} in race 2:\n`);
-  console.log("| racer | race 1 | race 2 | against base racers only |\n| --- | --- | --- | --- |");
+  const all = rows[0].map((r) => ({ racer: r.racer as Name, points: rows.map((rs) => rs.find((w) => w.racer === r.racer)!.points as number) }));
+  const total = (r: (typeof all)[number]) => r.points.reduce((s, p) => s + p, 0);
+  all.sort((a, b) => total(b) - total(a));
+  const fair = tracks.map((_, i) => `${((GOLD[i] + SILVER[i]) / 5).toFixed(2)} in race ${i + 1}`).join(", ");
+  console.log(`Races of 5 from all ${ALL.length} racers as a game with both boxes; a fair share is ${fair}:\n`);
+  console.log("| racer | race 1 | race 2 | race 3 | race 4 | against base racers only |\n| --- | --- | --- | --- | --- | --- |");
   for (const r of all) {
     const b = base.map((rs) => rs.find((x) => x.racer === r.racer)?.points);
     const vs = sw.has(r.racer) ? "" : `${b[0]!.toFixed(2)} / ${b[1]!.toFixed(2)}`;
-    console.log(`| ${sw.has(r.racer) ? `**${r.racer}**` : r.racer} | ${r.mild.toFixed(2)} | ${r.wild.toFixed(2)} | ${vs} |`);
+    console.log(`| ${sw.has(r.racer) ? `**${r.racer}**` : r.racer} | ${r.points.map((p) => p.toFixed(2)).join(" | ")} | ${vs} |`);
   }
 }
