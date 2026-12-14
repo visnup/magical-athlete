@@ -654,17 +654,20 @@ on an earlier version of the simulator):
 
 ## Second Wind
 
-The Second Wind expansion adds 36 more racers, from a Streaker who earns a point for every
-overtake to a Doppelgängster who steals the winner's finish and their power with it. Everything above
-is the base game alone. This section shuffles the two sets together.
+Second Wind adds 36 more racers, from a Streaker who earns a point for every main move that
+overtakes to a Doppelgängster who steals the winner's finish and their power with it. Everything
+above is the base game alone. This section shuffles the two sets together.
 
-There's no rulebook for these racers yet. There are only their cards, from
-[this card list](https://johnnlds.github.io/Magical-Athlete-Racers/). Wherever a card leaves
-something open, the reading is ours. Each reading is listed with its card in
-`src/second-wind.ts`. For example, Doppelgängster steals only once a race. Cheatah and its
-neighbor play the guessing game as well as it can be played. Nemesis's every roll counts as
-using its power. Scoocher moves for each of those rolls. Read these numbers as a first look. They
-aren't a verdict.
+The racers follow Second Wind's rulebook, with its notes on each card. Wherever the notes leave
+something open, the reading is ours. `src/second-wind.ts` lists each reading with its card. For
+example, Doppelgängster steals only once a race. Cheatah and its neighbor play the guessing game
+as well as it can be played. Nemesis's every roll counts as using its power. Scoocher moves for
+each of those rolls.
+
+Second Wind is a standalone box with two tracks of its own, Twisty Twirl and Whirly World. Its
+tracks add twist cards and whirl spaces. The rulebook shows neither track whole. These races
+therefore run on the base game's Mild Mile and Wild Wilds, with no twists. The rulebook's order
+for a game with both boxes is Mild Mile, Wild Wilds, Twisty Twirl, Whirly World.
 
 *From `node scripts/second-wind.ts`*: a million 5-player races per track with lineups drawn from
 all 72 racers. A fair share is 1.00 in race 1 and 1.40 in race 2. Each racer is in about 69,000
@@ -672,54 +675,54 @@ races. Differences under about 0.03 (race 1) or 0.05 (race 2) are noise:
 
 | racer | race 1 | race 2 |
 | --- | --- | --- |
-| Streaker | 3.34 | 4.20 |
-| Understudy | 1.69 | 3.66 |
+| Streaker | 3.26 | 3.82 |
+| Understudy | 1.69 | 3.64 |
 | Penguin | 1.60 | 2.90 |
-| Nemesis | 1.67 | 2.76 |
-| Diva | 1.46 | 2.79 |
-| Stepdad | 1.80 | 2.43 |
-| Party Pooper | 1.10 | 3.10 |
-| Overtaker | 1.53 | 2.28 |
-| Tail | 1.25 | 2.46 |
-| Nepo Baby | 1.50 | 2.16 |
-| Mush | 1.22 | 2.30 |
-| Doppelgängster | 1.16 | 2.29 |
-| Bite Mark | 1.10 | 2.23 |
-| Spoilsport | 1.20 | 2.05 |
-| Kingtripper | 1.05 | 2.01 |
+| Stepdad | 1.88 | 2.48 |
+| Nemesis | 1.61 | 2.68 |
+| Diva | 1.47 | 2.80 |
+| Party Pooper | 1.09 | 3.10 |
+| Tail | 1.25 | 2.47 |
+| Nepo Baby | 1.50 | 2.17 |
+| Overtaker | 1.44 | 2.15 |
+| Mush | 1.19 | 2.29 |
+| Bite Mark | 1.11 | 2.24 |
+| Spoilsport | 1.20 | 2.06 |
+| Kingtripper | 1.05 | 2.03 |
+| Doppelgängster | 1.02 | 2.06 |
 | Switcharoo | 1.01 | 1.96 |
-| Hotel | 0.60 | 2.30 |
-| Show-Off | 1.11 | 1.75 |
-| Hopfrog | 0.94 | 1.91 |
-| Gloth | 1.00 | 1.84 |
-| Magical Athlete | 1.12 | 1.67 |
-| Stunner | 0.89 | 1.85 |
-| Le Saboteur | 0.86 | 1.85 |
+| Hotel | 0.60 | 2.29 |
+| Hopfrog | 0.94 | 1.92 |
+| Show-Off | 1.09 | 1.75 |
+| Magical Athlete | 1.13 | 1.70 |
+| Gloth | 0.99 | 1.83 |
+| Le Saboteur | 0.89 | 1.91 |
+| Stunner | 0.90 | 1.87 |
 | Mole | 0.87 | 1.70 |
-| Soulmate | 0.79 | 1.74 |
-| Mr. Dice Guy | 0.72 | 1.79 |
-| The Hose | 0.78 | 1.71 |
-| Kraken | 0.77 | 1.67 |
-| Blunderdog | 0.83 | 1.47 |
-| Hog Knight | 0.77 | 1.42 |
-| Null | 0.64 | 1.45 |
-| Critic | 0.51 | 1.38 |
-| Icarus | 0.75 | 1.10 |
-| Re-Runner | 0.40 | 1.21 |
-| Speed Demon | 0.33 | 1.18 |
-| Cheatah | 0.42 | 0.89 |
+| Soulmate | 0.80 | 1.75 |
+| The Hose | 0.79 | 1.70 |
+| Kraken | 0.78 | 1.69 |
+| Mr. Dice Guy | 0.68 | 1.75 |
+| Blunderdog | 0.83 | 1.49 |
+| Hog Knight | 0.78 | 1.43 |
+| Null | 0.65 | 1.46 |
+| Critic | 0.52 | 1.39 |
+| Icarus | 0.75 | 1.11 |
+| Re-Runner | 0.40 | 1.22 |
+| Speed Demon | 0.34 | 1.21 |
+| Cheatah | 0.42 | 0.90 |
 
 ![Each racer's points in race 1 against race 2 among all 72, with the Second Wind racers filled](charts/second-wind.svg)
 
-**Streaker is the expansion's Scoocher.** A point for every move that passes anyone adds up to
-about 3 bronze a race, on either track. That makes it the best racer in race 1 of all 72, ahead of
-Sisyphus and Lovable Loser. It's second only to Scoocher in race 2. It rarely wins (6%). It
+**Streaker is the expansion's Scoocher.** A point for every main move that passes anyone adds up
+to about 3 bronze a race, on either track. That makes it the best racer in race 1 of all 72, ahead of
+Sisyphus and Lovable Loser. In race 2 it's third, behind Scoocher and Dicemonger. It rarely wins (6%). It
 doesn't need to.
 
 **Penguin and Nemesis win the most of the new racers.** Every racer that passes Penguin trips it.
 A tripped Penguin doubles its roll instead of skipping its move. The pack keeps launching it: gold
-in 39% of races on the Mild Mile and 44% on the Wild Wilds. Nemesis rolls along with everyone else
-and moves whenever it matches, about once a round. Nemesis's gold rates are 41% and 37%. Only
+in 40% of races on the Mild Mile and 44% on the Wild Wilds. Nemesis rolls along with everyone else
+and moves whenever it matches, about once a round. Nemesis's gold rates are 38% and 34%. Only
 Scoocher, Romantic and Heckler win as often.
 
 **Understudy is as good as what it copies.** Before the race, it takes the power of the
@@ -741,29 +744,29 @@ about 3,900 races. Differences under about 0.1 on the Mild Mile and 0.2 on the W
 noise. The labeled cells are the furthest from what the two racers' overall strength predicts:
 
 - **Party Pooper saves Icarus.** All sixes get rerolled. Icarus therefore never rolls the 6 that
-  eliminates it. Icarus beats Party Pooper by 1.31 on the Mild Mile. Icarus still trails most
+  eliminates it. Icarus beats Party Pooper by 1.35 on the Mild Mile. Icarus still trails most
   racers.
 - **Null shuts down the runaways.** Racers ahead of Null have no powers. Scoocher and Streaker are
   usually ahead. Scoocher beats Null by only 0.62 on the Mild Mile and 1.94 on the Wild Wilds.
   Streaker beats Null by 0.69. Those are a fraction of their usual margins.
 - **Copying the best is as good as being it.** Understudy takes the strongest opponent's power.
-  Against Streaker it's Streaker (+0.02 for Understudy). Against Scoocher on the Wild Wilds it's
-  Scoocher (−0.08). Doppelgängster steals Scoocher's wins. Doppelgängster runs about even with
-  Scoocher on the Mild Mile (+0.11).
+  Against Streaker it's Streaker (−0.04 for Understudy). Against Scoocher on the Wild Wilds it's
+  Scoocher (+0.07). Doppelgängster steals Scoocher's wins. Doppelgängster runs about even with
+  Scoocher on the Mild Mile (+0.02).
 - **Nepo Baby is a target.** It starts 12 spaces up. That's right where Flip Flop wants to swap
-  and Hypnotist and Kraken want to pull from. Flip Flop beats it by 1.69.
+  and Hypnotist and Kraken want to pull from. Flip Flop beats it by 1.66.
 - **New food for old feeders.** Stunner makes its neighbors roll 1s. Inchworm therefore beats it
   by 4.88 on the Wild Wilds. Nemesis rolls with every main move. Each of those rolls is a power.
-  Scoocher therefore beats Nemesis by 6.62.
+  Scoocher therefore beats Nemesis by 6.59.
 
 ![Matchups among all 72 racers on the Mild Mile](charts/second-wind-matchups-race1.svg)
 
 ![Matchups among all 72 racers on the Wild Wilds](charts/second-wind-matchups-race2.svg)
 
-**The base racers shift a little.** Scoocher drops from 2.37 to 2.13 in race 1 and from 7.66 to
-6.50 in race 2. Suckerfish, Twin and Copycat fall too. They feed on the strongest base racers,
+**The base racers shift a little.** Scoocher drops from 2.37 to 2.14 in race 1 and from 7.66 to
+6.53 in race 2. Suckerfish, Twin and Copycat fall too. They feed on the strongest base racers,
 probably Scoocher above all. Those racers now turn up half as often. Legs, Alchemist, Inchworm and
-Magician gain 0.1 to 0.3 on both tracks.
+Magician gain 0.1 to 0.35 on both tracks.
 
 ![Each base racer's points with Second Wind racers in the field, against base racers only](charts/second-wind-shift.svg)
 

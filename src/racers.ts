@@ -53,8 +53,8 @@ export type Powers = {
    * if it triggers, so the engine can resolve it at once or queue it (`Rules.queue`).
    */
   onArrive?(race: Race, me: Racer, mover: Racer, at: number, together: Racer[]): (() => void) | void;
-  /** After `mover` passes `passed`. Returns the effect, like `onArrive`. */
-  onPass?(race: Race, me: Racer, mover: Racer, passed: Racer[]): (() => void) | void;
+  /** After `mover` passes `passed`, during its main move if `main`. Returns the effect, like `onArrive`. */
+  onPass?(race: Race, me: Racer, mover: Racer, passed: Racer[], main: boolean): (() => void) | void;
   /** After `mover`'s turn, which ended `moved` spaces from where it started. */
   endTurn?(race: Race, me: Racer, mover: Racer, moved: number): void;
   /** After another racer's power happens. */

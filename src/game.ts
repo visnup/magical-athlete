@@ -526,11 +526,11 @@ export class Race {
 
   finish(r: Racer) {
     if (this.extended && !this.finishers.length) {
-      const d = this.all().find(([o, , h]) => o !== r && h.steals?.(this, o, r));
+      const d = this.all().find(([o, , h]) => h.steals?.(this, o, r));
       if (d) {
         this.use(d[0], d[1], () => {
           this.eliminate(r);
-          this.gain(d[0], r.name, false);
+          if (d[0] !== r) this.gain(d[0], r.name, false);
         });
         return;
       }
@@ -570,15 +570,15 @@ export class Race {
     this.arrive(r);
   }
 
-  move(r: Racer, dist: number) {
-    this.moveTogether([[r, dist]]);
+  move(r: Racer, dist: number, main = false) {
+    this.moveTogether([[r, dist]], main);
   }
 
   /**
    * Moves racers at the same time, like Party Animal does. Racers that arrive together, including
    * Suckerfish riding along, don't count as stopping with each other.
    */
-  moveTogether(moves: [Racer, number][]) {
+  moveTogether(moves: [Racer, number][], main = false) {
     const n = this.track.length;
     const landed: { r: Racer; passed: Racer[]; riders: [Racer, Name][]; b?: Hook; path?: [Name, Powers]; skipped: number }[] = [];
     for (const [r, dist] of moves) {
@@ -610,7 +610,7 @@ export class Race {
       // Riders arrive with the racer they ride, which resolves first.
       if (r.place !== null) for (const [s, p] of riders) this.use(s, p, () => this.finish(s));
       else {
-        this.arrive(r, passed, together);
+        this.arrive(r, passed, together, main);
         for (const [s, p] of riders) this.use(s, p, () => this.arrive(s, passed, together));
       }
       if (b) this.use(b[0], b[1]);
@@ -618,19 +618,19 @@ export class Race {
     }
   }
 
-  arrive(r: Racer, passed: Racer[] = [], together: Racer[] = []) {
+  arrive(r: Racer, passed: Racer[] = [], together: Racer[] = [], main = false) {
     if (!this.active(r)) return;
     const at = r.pos;
     const space = this.track.spaces[at];
     if (space?.star) this.bronze(r, 1);
     if (space?.trip) this.trip(r);
     if (space?.arrow) this.once(`${r.seat}:arrow`, () => this.move(r, space.arrow!));
-    this.resolve((o, h) => [h.onArrive?.(this, o, r, at, together), h.onPass?.(this, o, r, passed)]);
+    this.resolve((o, h) => [h.onArrive?.(this, o, r, at, together), h.onPass?.(this, o, r, passed, main)]);
   }
 
   /** Lets passing powers react to `r` having passed `passed`. */
   pass(r: Racer, passed: Racer[]) {
-    this.resolve((o, h) => [h.onPass?.(this, o, r, passed)]);
+    this.resolve((o, h) => [h.onPass?.(this, o, r, passed, false)]);
   }
 
   /**
@@ -684,8 +684,13 @@ export class Race {
   }
 
   main(r: Racer, start: number) {
-    const used: [Racer, Name][] = [];
     this.afterMain = [];
+    this.mainMove(r, start);
+    for (const f of this.afterMain) f();
+  }
+
+  mainMove(r: Racer, start: number) {
+    const used: [Racer, Name][] = [];
     let base: number | null = null;
     for (const [p, h] of this.own(r)) {
       const replaced = h.replaceMain?.(this, r);
@@ -739,8 +744,8 @@ export class Race {
         }
       }
     }
-    // Blunderdog's backward main move.
-    const back = this.backward || base < 0;
+    // Blunderdog's backward main move. Le Saboteur reverses it forward again.
+    const back = this.backward !== base < 0;
     let dist = Math.abs(base);
     for (const [o, p, h] of this.all()) {
       const d = this.active(o) ? (h.modify?.(this, o, r, start) ?? 0) : 0;
@@ -751,8 +756,7 @@ export class Race {
     }
     for (const [o, p] of used) this.use(o, p);
     if (!this.active(r)) return;
-    this.move(r, back ? -Math.max(0, dist) : this.rules.backwards ? dist : Math.max(0, dist));
-    for (const f of this.afterMain) f();
+    this.move(r, back ? -Math.max(0, dist) : this.rules.backwards ? dist : Math.max(0, dist), true);
   }
 
   run(): RaceResult {

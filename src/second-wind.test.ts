@@ -50,11 +50,16 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
   },
   "Doppelgängster"() {
     // The racer who finishes 1st is eliminated instead. I get their power.
-    const race = setup(["Banana", "Doppelgängster", "Legs"], [28, 0, 0], [3]);
+    let race = setup(["Banana", "Doppelgängster", "Legs"], [28, 0, 0], [3]);
     race.turn(race.racers[0]);
     assert.notEqual(race.racers[0].eliminated, null);
     assert.equal(race.finishers.length, 0);
     assert.deepEqual(race.racers[1].copied, ["Banana"]);
+    // If I finish first, I am indeed eliminated.
+    race = setup(["Doppelgängster", "Banana", "Legs"], [28, 0, 0], [3]);
+    race.turn(race.racers[0]);
+    assert.notEqual(race.racers[0].eliminated, null);
+    assert.equal(race.finishers.length, 0);
   },
   "Gloth"() {
     // I get -1 to my main move. When the race ends, I get 3 points if I'm not past the second
@@ -107,16 +112,39 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
   },
   "Kraken"() {
     // Once per race, at the start of my turn, I can warp all other racers to my space and trip them.
-    const race = setup(["Kraken", "Banana", "Legs"], [0, 10, 3], [2]);
+    let race = setup(["Kraken", "Banana", "Legs"], [0, 10, 3], [2]);
     race.turn(race.racers[0]);
     assert.deepEqual(positions(race), [2, 0, 0]);
     assert.equal(race.racers[1].tripped && race.racers[2].tripped, true);
+    // The racers warp simultaneously, so powers related to stopping on a space together don't
+    // trigger.
+    race = setup(["Kraken", "Hotel", "Legs"], [0, 10, 3], [2], { bank: [5, 5, 5] });
+    race.turn(race.racers[0]);
+    assert.deepEqual(race.racers.map((r) => r.bronze), [0, 0, 0]);
   },
   "Le Saboteur"() {
     // When other racers roll a 3 for their main move, they move backwards instead.
-    const race = setup(["Banana", "Le Saboteur"], [10, 0], [3]);
+    let race = setup(["Banana", "Le Saboteur"], [10, 0], [3]);
     race.turn(race.racers[0]);
     assert.equal(race.racers[0].pos, 7);
+    // If there's ever a double reverse move, it's a forward move!
+    race = setup(["Blunderdog", "Le Saboteur"], [10, 0], [3]);
+    race.turn(race.racers[0]);
+    assert.equal(race.racers[0].pos, 13);
+    // Show-Off goes backwards their entire amount if there's a 3 rolled at any point.
+    race = setup(["Show-Off", "Le Saboteur"], [10, 0], [1, 3]);
+    race.turn(race.racers[0]);
+    assert.equal(race.racers[0].pos, 6);
+    // If Mr. Dice Guy has a 3 in his results, he moves backwards even if not using the 3.
+    race = setup(["Mr. Dice Guy", "Le Saboteur"], [10, 0], [4, 4, 3, 1, 2, 5]);
+    race.turn(race.racers[0]);
+    assert.equal(race.racers[0].pos, 6);
+    // If a racer's power makes them do something special on a 3 that isn't a move, my power
+    // doesn't trigger.
+    race = setup(["Magical Athlete", "Le Saboteur", "Banana"], [0, 5, 10], [3]);
+    race.turn(race.racers[0]);
+    assert.equal(race.racers[0].pos, 10);
+    assert.equal(race.racers[1].uses, 0);
   },
   "Magical Athlete"() {
     // 1: I move 7. … 4: I move 4 and take an extra turn. 5: The lead racer moves backwards 5.
@@ -133,6 +161,19 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
     race = setup(["Magical Athlete", "Legs"], [0, 2], [6]);
     race.turn(race.racers[0]);
     assert.equal(race.racers[1].tripped, true);
+    // 2—If there's a tie, they all come simultaneously.
+    race = setup(["Magical Athlete", "Banana", "Legs"], [10, 0, 0], [2]);
+    race.turn(race.racers[0]);
+    assert.deepEqual(positions(race), [10, 10, 10]);
+    // 3—If more than one racer is on the space I warp to, they all trip.
+    race = setup(["Magical Athlete", "Banana", "Legs"], [0, 10, 10], [3]);
+    race.turn(race.racers[0]);
+    assert.equal(race.racers[0].pos, 10);
+    assert.equal(race.racers[1].tripped && race.racers[2].tripped, true);
+    // 5—If there's a tie, all of them do.
+    race = setup(["Magical Athlete", "Banana", "Legs"], [0, 10, 10], [5]);
+    race.turn(race.racers[0]);
+    assert.deepEqual(positions(race), [0, 5, 5]);
   },
   "Mole"() {
     // If there aren't any racers within 1 space of me, I can skip rolling and move 6 instead.
@@ -162,9 +203,12 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
   },
   "Nemesis"() {
     // When other racers roll for their main move, I can roll too. If I roll the same, I move that.
-    const race = setup(["Banana", "Nemesis"], [0, 0], [4, 4]);
+    const race = setup(["Banana", "Nemesis"], [0, 0], [4, 4], { log: true });
     race.turn(race.racers[0]);
     assert.deepEqual(positions(race), [4, 4]);
+    // They move, then I move.
+    const moves = race.log!.filter((s) => s.includes(" moves "));
+    assert.deepEqual(moves, ["Banana moves 0 → 4", "Nemesis moves 0 → 4"]);
   },
   "Nepo Baby"() {
     // I start the race on the first corner of the track.
@@ -182,9 +226,14 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
   },
   "Overtaker"() {
     // I get +1 to my main move for each racer ahead of me.
-    const race = setup(["Overtaker", "Banana", "Legs"], [0, 5, 5], [1]);
+    let race = setup(["Overtaker", "Banana", "Legs"], [0, 5, 5], [1]);
     race.turn(race.racers[0]);
     assert.equal(race.racers[0].pos, 3);
+    // Finished racers don't count.
+    race = setup(["Overtaker", "Banana", "Legs"], [0, 5, 30], [1]);
+    race.racers[2].place = 1;
+    race.turn(race.racers[0]);
+    assert.equal(race.racers[0].pos, 2);
   },
   "Party Pooper"() {
     // All sixes must be rerolled. When they are, I move 1.
@@ -251,12 +300,20 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
     race = setup(["Stepdad", "Banana", "Legs"], [0, 28, 0], [1]);
     race.race(race.racers[1]);
     assert.equal(race.racers[0].bronze, 3);
+    // If my stepkid is eliminated, I get a new stepkid.
+    race = setup(["Stepdad", "Banana", "Legs"], [0, 0, 0], [3]);
+    race.racers[1].eliminated = 0;
+    race.turn(race.racers[2]);
+    assert.equal(race.racers[2].pos, 7);
   },
   "Streaker"() {
-    // When I pass any racers, I get 1 point.
-    const race = setup(["Streaker", "Coach", "Legs"], [0, 1, 2], [3]);
+    // When I pass any number of racers during my main move, I get 1 point.
+    let race = setup(["Streaker", "Coach", "Legs"], [0, 1, 2], [3]);
     race.turn(race.racers[0]);
     assert.equal(race.racers[0].bronze, 1);
+    race = setup(["Streaker", "Coach"], [0, 1]);
+    race.move(race.racers[0], 3);
+    assert.equal(race.racers[0].bronze, 0);
   },
   "Stunner"() {
     // Other racers within 1 space of me roll a 1 for all rolls.
@@ -284,11 +341,26 @@ const cards: Record<(typeof SECOND_WIND)[number], () => void> = {
   },
   "Understudy"() {
     // Before my race, I copy an opposing racer's power.
-    const race = setup(["Understudy", "Legs"], [0, 10]);
+    let race = setup(["Understudy", "Legs"], [0, 10]);
     race.beforeRace();
     race.turn(race.racers[0]);
     assert.equal(race.racers[0].pos, 5);
+    // I can copy another racer my player is using.
+    race = setup(["Understudy", "Legs"], [0, 10], [], { players: [0, 0] });
+    race.beforeRace();
+    assert.deepEqual(race.racers[0].copied, ["Legs"]);
   },
 };
 
 for (const name of SECOND_WIND) test(name, cards[name]);
+
+test("rulebook example: Icarus rolls a 6 with Party Pooper, Hotel and Null", () => {
+  const race = setup(["Icarus", "Party Pooper", "Hotel", "Null"], [0, 2, 3, 5], [6, 4]);
+  const [icarus, pooper] = race.racers;
+  race.turn(icarus);
+  assert.equal(pooper.pos, 3);
+  assert.equal(pooper.tripped, true);
+  assert.equal(icarus.eliminated, null);
+  assert.equal(icarus.pos, 7);
+  assert.deepEqual(race.powers(icarus), []);
+});

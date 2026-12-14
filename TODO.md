@@ -19,6 +19,15 @@
 - [x] Compare per-racer numbers with MagSim's published dataset: rank correlation 0.85–0.87, and
       the big gaps (Twin, Copycat) come from how each simulator sets up races.
 - [ ] Log some real games and compare.
+- [x] Second Wind's racers against their rulebook's notes (`rules/second-wind.pdf`). Streaker
+      scores only on main moves, Nemesis moves after the roller, and Magical Athlete's 2, 3 and 5
+      hit every tied racer. Overtaker no longer counts finished racers. Le Saboteur reverses
+      Blunderdog forward and catches any 3 Show-Off or Mr. Dice Guy rolls.
+- [ ] Second Wind's tracks, Twisty Twirl and Whirly World, with their twist and whirl spaces and
+      the 13 twist cards. The rulebook shows only part of Twisty Twirl and none of Whirly World.
+      This needs a photo of the board.
+- [ ] Re-Runner in whole games: after its first race, it races again for its player as a second
+      racer in every later race.
 
 ## Analysis
 

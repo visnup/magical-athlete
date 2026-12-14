@@ -16,9 +16,12 @@ The engine and its tests are in `src/`, scripts to run in `scripts/`, their raw 
 - `racers.ts`: each racer's rules as hooks, with its default choice and everything the rulebook
   says about it (flavor text, card, notes, and passages elsewhere that name it), plus official
   rulings from BoardGameGeek with links.
-- `second-wind.ts`: the Second Wind expansion's 36 racers, from the card list at
-  https://johnnlds.github.io/Magical-Athlete-Racers/. There's no rulebook for them, so each card's
-  comment gives our reading. They stay out of the base game's datasets and analysis: `NAMES` is
+- `second-wind.ts`: the Second Wind expansion's 36 racers, from its August 2026 rulebook,
+  `rules/second-wind.pdf` (BoardGameGeek's "How_to_play_MASW.pdf", not committed). Each card's
+  comment quotes its notes from pp. 24–27, then gives our reading. Second Wind is a standalone box
+  with two tracks of its own (Twisty Twirl and Whirly World) and 13 twist cards. The rulebook
+  doesn't show either track whole, so the simulator races the expansion's racers on the base
+  game's tracks, without twists. They stay out of the base game's datasets and analysis: `NAMES` is
   the base 36, `SECOND_WIND` the expansion and `ALL` both. The engine's hooks for them only run when one
   could be in play (`Race.extended`), so `engine.sha` doesn't move. `scripts/second-wind.ts`
   races lineups of 5 from all 72 (`results/second-wind-<mild|wild>-5p.parquet`, a row per
